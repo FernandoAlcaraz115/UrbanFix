@@ -32,4 +32,5 @@ class AppColors {
   static const Color catFuga = Color(0xFF06B6D4);
   static const Color catSemaforo = Color(0xFFEF4444);
   static const Color catBasura = Color(0xFF10B981);
+  static const Color catOtro = Color(0xFF8B5CF6);
 }

@@ -4,6 +4,7 @@ import '../models/category_model.dart';
 import '../services/api_service.dart';
 import '../services/report_service.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/report_image.dart';
 import 'new_report_view.dart';
 import 'my_reports_view.dart';
 import 'report_detail_view.dart';
@@ -457,7 +458,7 @@ class _HomeViewState extends State<HomeView> {
                           child: SizedBox(
                             width: 50.0,
                             height: 50.0,
-                            child: Image.network(report.photoUrl, fit: BoxFit.cover),
+                            child: ReportImage(imageUrl: report.photoUrl, fit: BoxFit.cover),
                           ),
                         ),
                         const SizedBox(width: 12.0),

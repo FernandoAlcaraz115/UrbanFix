@@ -44,6 +44,15 @@ export const INITIAL_CATEGORIES = [
     color: '#10b981',
     department: 'Secretaría de Servicios Públicos (Residuos Sólidos)',
     slaHours: 36
+  },
+  {
+    id: 'cat_otro',
+    name: 'Otro Problema / Incidencia Urbana',
+    slug: 'otro',
+    icon: 'MoreHorizontal',
+    color: '#8b5cf6',
+    department: 'Atención Ciudadana y Canalización C4 Morelia',
+    slaHours: 48
   }
 ];
 

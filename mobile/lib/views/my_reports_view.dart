@@ -3,6 +3,7 @@ import '../core/constants/app_colors.dart';
 import '../models/report_model.dart';
 import '../services/report_service.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/report_image.dart';
 import 'report_detail_view.dart';
 import 'new_report_view.dart';
 
@@ -115,7 +116,7 @@ class _MyReportsViewState extends State<MyReportsView> {
                           child: SizedBox(
                             width: 64.0,
                             height: 64.0,
-                            child: Image.network(report.photoUrl, fit: BoxFit.cover),
+                            child: ReportImage(imageUrl: report.photoUrl, fit: BoxFit.cover),
                           ),
                         ),
                         const SizedBox(width: 14.0),

@@ -66,5 +66,14 @@ class CategoryModel {
       department: 'Secretaría de Servicios Públicos y Limpia',
       slaHours: 36,
     ),
+    CategoryModel(
+      id: 'cat_otro',
+      name: 'Otro Problema / Incidencia Urbana',
+      slug: 'otro',
+      icon: Icons.more_horiz_rounded,
+      color: AppColors.catOtro,
+      department: 'Atención Ciudadana y Canalización C4 Morelia',
+      slaHours: 48,
+    ),
   ];
 }

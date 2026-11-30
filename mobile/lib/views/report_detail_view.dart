@@ -4,6 +4,7 @@ import '../core/constants/app_colors.dart';
 import '../models/report_model.dart';
 import '../services/report_service.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/report_image.dart';
 
 class ReportDetailView extends StatelessWidget {
   final ReportModel report;
@@ -288,7 +289,7 @@ class ReportDetailView extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(url, fit: BoxFit.cover),
+          ReportImage(imageUrl: url, fit: BoxFit.cover),
           Positioned(
             bottom: 0,
             left: 0,

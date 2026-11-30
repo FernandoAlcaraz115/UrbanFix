@@ -22,12 +22,14 @@ function createCustomPin(categoryColor, isCritical, categorySlug) {
   const isFuga = categorySlug === 'fuga';
   const isLuz = categorySlug === 'luminaria';
   const isSemaforo = categorySlug === 'semaforo';
+  const isOtro = categorySlug === 'otro';
 
   let symbol = '●';
   if (isBache) symbol = '🚧';
   else if (isFuga) symbol = '💧';
   else if (isLuz) symbol = '💡';
   else if (isSemaforo) symbol = '🚦';
+  else if (isOtro) symbol = '📌';
   else symbol = '🗑️';
 
   const criticalPulse = isCritical 

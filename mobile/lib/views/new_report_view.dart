@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/morelia_locations.dart';
 import '../models/category_model.dart';
@@ -19,6 +22,7 @@ class NewReportView extends StatefulWidget {
 class _NewReportViewState extends State<NewReportView> {
   final _formKey = GlobalKey<FormState>();
   final _reportService = ReportService();
+  final _imagePicker = ImagePicker();
 
   late CategoryModel _selectedCategory;
   final _titleController = TextEditingController();
@@ -28,42 +32,103 @@ class _NewReportViewState extends State<NewReportView> {
 
   bool _isLocating = true;
   UserLocationResult? _location;
-  MoreliaLocation _selectedZonePreset = MoreliaLocations.catedral;
+  MoreliaLocation? _selectedZonePreset;
 
-  String _selectedPhotoUrl =
-      'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80';
+  Uint8List? _capturedPhotoBytes;
+  String? _capturedPhotoDataUri;
+  bool _isPickingPhoto = false;
+
+  String get _fallbackPhotoUrl {
+    switch (_selectedCategory.slug) {
+      case 'bache':
+        return 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80';
+      case 'fuga':
+        return 'https://images.unsplash.com/photo-1541888946425-d0fbb18615f3?w=800&auto=format&fit=crop&q=80';
+      case 'luminaria':
+        return 'https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=800&auto=format&fit=crop&q=80';
+      case 'semaforo':
+        return 'https://images.unsplash.com/photo-1572970725354-93ff912a208c?w=800&auto=format&fit=crop&q=80';
+      default:
+        return 'https://images.unsplash.com/photo-1611288875685-147054941d42?w=800&auto=format&fit=crop&q=80';
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategory ?? CategoryModel.defaults.first;
-    _fetchLocation();
+    _fetchRealGps();
   }
 
-  Future<void> _fetchLocation([MoreliaLocation? preset]) async {
-    setState(() => _isLocating = true);
-    final loc = await GpsService.getCurrentLocation(preset: preset ?? _selectedZonePreset);
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descController.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchRealGps() async {
+    setState(() {
+      _isLocating = true;
+      _selectedZonePreset = null;
+    });
+    final loc = await GpsService.getRealLocation();
+    if (!mounted) return;
     setState(() {
       _location = loc;
       _isLocating = false;
     });
   }
 
+  Future<void> _selectPresetZone(MoreliaLocation preset) async {
+    setState(() {
+      _isLocating = true;
+      _selectedZonePreset = preset;
+    });
+    final loc = await GpsService.getPresetLocation(preset);
+    if (!mounted) return;
+    setState(() {
+      _location = loc;
+      _isLocating = false;
+    });
+  }
+
+  Future<void> _capturePhoto(ImageSource source) async {
+    if (_isPickingPhoto) return;
+    setState(() => _isPickingPhoto = true);
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 65,
+        maxWidth: 1024,
+      );
+      if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        final dataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+        if (!mounted) return;
+        setState(() {
+          _capturedPhotoBytes = bytes;
+          _capturedPhotoDataUri = dataUri;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.statusCritical,
+          content: Text('No se pudo abrir la cámara/galería: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
   void _onCategoryChanged(CategoryModel cat) {
     setState(() {
       _selectedCategory = cat;
-      // Actualizar foto de ejemplo según categoría
-      if (cat.slug == 'bache') {
-        _selectedPhotoUrl = 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80';
-      } else if (cat.slug == 'fuga') {
-        _selectedPhotoUrl = 'https://images.unsplash.com/photo-1541888946425-d0fbb18615f3?w=800&auto=format&fit=crop&q=80';
-      } else if (cat.slug == 'luminaria') {
-        _selectedPhotoUrl = 'https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=800&auto=format&fit=crop&q=80';
-      } else if (cat.slug == 'semaforo') {
-        _selectedPhotoUrl = 'https://images.unsplash.com/photo-1572970725354-93ff912a208c?w=800&auto=format&fit=crop&q=80';
-      } else {
-        _selectedPhotoUrl = 'https://images.unsplash.com/photo-1611288875685-147054941d42?w=800&auto=format&fit=crop&q=80';
-      }
     });
   }
 
@@ -78,7 +143,6 @@ class _NewReportViewState extends State<NewReportView> {
     );
 
     if (dupResult.hasDuplicate && dupResult.existingReport != null) {
-      // Mostrar Diálogo Inteligente de Alerta de Duplicado
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -117,12 +181,12 @@ class _NewReportViewState extends State<NewReportView> {
       description: _descController.text.trim(),
       categoryId: _selectedCategory.id,
       status: 'pending',
-      priority: 'high',
+      priority: _selectedCategory.slug == 'semaforo' || _selectedCategory.slug == 'fuga' ? 'critical' : 'high',
       latitude: _location!.latitude,
       longitude: _location!.longitude,
       address: _location!.address,
       neighborhood: _location!.neighborhood,
-      photoUrl: _selectedPhotoUrl,
+      photoUrl: _capturedPhotoDataUri ?? _fallbackPhotoUrl,
       citizenName: _nameController.text.trim(),
       citizenPhone: _phoneController.text.trim(),
       createdAt: DateTime.now(),
@@ -130,7 +194,9 @@ class _NewReportViewState extends State<NewReportView> {
         ReportHistoryItem(
           status: 'pending',
           date: DateTime.now(),
-          note: 'Reporte ciudadano ingresado con GPS verificado en Morelia',
+          note: _location!.isRealGps
+              ? 'Reporte ciudadano ingresado con GPS real verificado'
+              : 'Reporte ciudadano ingresado desde Morelia',
         ),
       ],
     );
@@ -202,6 +268,8 @@ class _NewReportViewState extends State<NewReportView> {
 
   @override
   Widget build(BuildContext context) {
+    final isOtro = _selectedCategory.slug == 'otro';
+
     return Scaffold(
       backgroundColor: AppColors.bgDark,
       appBar: AppBar(
@@ -224,7 +292,7 @@ class _NewReportViewState extends State<NewReportView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. FOTO DE LA FALLA
+              // 1. FOTO DE LA FALLA (CÁMARA REAL + GALERÍA)
               const Text(
                 '1. FOTOGRAFÍA DE EVIDENCIA',
                 style: TextStyle(
@@ -236,68 +304,166 @@ class _NewReportViewState extends State<NewReportView> {
               ),
               const SizedBox(height: 10.0),
               Container(
-                height: 180.0,
+                height: 200.0,
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: AppColors.bgCard,
                   borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(color: AppColors.borderSubtle),
+                  border: Border.all(
+                    color: _capturedPhotoBytes != null
+                        ? AppColors.statusResolved.withOpacity(0.6)
+                        : AppColors.borderSubtle,
+                  ),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.network(_selectedPhotoUrl, fit: BoxFit.cover),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black.withOpacity(0.75)],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 12.0,
-                      left: 12.0,
-                      right: 12.0,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: _capturedPhotoBytes != null
+                    ? Stack(
+                        fit: StackFit.expand,
                         children: [
+                          Image.memory(_capturedPhotoBytes!, fit: BoxFit.cover),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
                             decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.65),
-                              borderRadius: BorderRadius.circular(6.0),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black.withOpacity(0.75)],
+                              ),
                             ),
-                            child: const Row(
+                          ),
+                          Positioned(
+                            top: 10.0,
+                            left: 10.0,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
+                              decoration: BoxDecoration(
+                                color: AppColors.statusResolved.withOpacity(0.9),
+                                borderRadius: BorderRadius.circular(20.0),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.check_circle_rounded, size: 14.0, color: Colors.white),
+                                  SizedBox(width: 5.0),
+                                  Text(
+                                    'Foto Real Capturada',
+                                    style: TextStyle(color: Colors.white, fontSize: 11.0, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 10.0,
+                            left: 10.0,
+                            right: 10.0,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                Icon(Icons.camera_alt_rounded, size: 14.0, color: AppColors.primaryLight),
-                                SizedBox(width: 6.0),
-                                Text(
-                                  'Cámara Activa (Foto Lista)',
-                                  style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                                ElevatedButton.icon(
+                                  onPressed: () => _capturePhoto(ImageSource.camera),
+                                  icon: const Icon(Icons.camera_alt_rounded, size: 15.0, color: Colors.white),
+                                  label: const Text('Tomar otra', style: TextStyle(color: Colors.white, fontSize: 12.0)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.black.withOpacity(0.7),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+                                  ),
+                                ),
+                                const SizedBox(width: 8.0),
+                                ElevatedButton.icon(
+                                  onPressed: () => _capturePhoto(ImageSource.gallery),
+                                  icon: const Icon(Icons.photo_library_rounded, size: 15.0, color: Colors.white),
+                                  label: const Text('Galería', style: TextStyle(color: Colors.white, fontSize: 12.0)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.black.withOpacity(0.7),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ],
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(14.0),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withOpacity(0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.add_a_photo_rounded, color: AppColors.primaryLight, size: 32.0),
+                          ),
+                          const SizedBox(height: 10.0),
+                          const Text(
+                            'Toma una foto real del problema',
+                            style: TextStyle(color: AppColors.textMain, fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4.0),
+                          const Text(
+                            'Se enviará en vivo al Centro de Despacho C4',
+                            style: TextStyle(color: AppColors.textDim, fontSize: 11.5),
+                          ),
+                          const SizedBox(height: 14.0),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              ElevatedButton.icon(
+                                onPressed: _isPickingPhoto ? null : () => _capturePhoto(ImageSource.camera),
+                                icon: const Icon(Icons.camera_alt_rounded, size: 17.0, color: Colors.white),
+                                label: const Text('Abrir Cámara', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                                ),
+                              ),
+                              const SizedBox(width: 10.0),
+                              OutlinedButton.icon(
+                                onPressed: _isPickingPhoto ? null : () => _capturePhoto(ImageSource.gallery),
+                                icon: const Icon(Icons.photo_library_outlined, size: 17.0, color: AppColors.primaryLight),
+                                label: const Text('Galería', style: TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: AppColors.borderGlow),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: 22.0),
 
-              // 2. GEOLOCALIZACIÓN GPS EN MORELIA
-              const Text(
-                '2. UBICACIÓN GPS AUTOMÁTICA (MORELIA, MICH.)',
-                style: TextStyle(
-                  color: AppColors.textDim,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                ),
+              // 2. GEOLOCALIZACIÓN GPS AUTOMÁTICA REAL
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '2. UBICACIÓN GPS AUTOMÁTICA',
+                    style: TextStyle(
+                      color: AppColors.textDim,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  if (_location != null && !_isLocating)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+                      decoration: BoxDecoration(
+                        color: (_location!.isRealGps ? AppColors.statusResolved : AppColors.statusPending).withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12.0),
+                      ),
+                      child: Text(
+                        _location!.isRealGps ? 'GPS Real Activo' : 'Ubicación Manual',
+                        style: TextStyle(
+                          color: _location!.isRealGps ? AppColors.statusResolved : AppColors.statusPending,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 10.0),
               Container(
@@ -305,7 +471,11 @@ class _NewReportViewState extends State<NewReportView> {
                 decoration: BoxDecoration(
                   color: AppColors.bgCard,
                   borderRadius: BorderRadius.circular(14.0),
-                  border: Border.all(color: AppColors.borderSubtle),
+                  border: Border.all(
+                    color: _location?.isRealGps == true
+                        ? AppColors.statusResolved.withOpacity(0.4)
+                        : AppColors.borderSubtle,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,13 +488,19 @@ class _NewReportViewState extends State<NewReportView> {
                             color: AppColors.primaryCyan.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(10.0),
                           ),
-                          child: const Icon(Icons.my_location_rounded, color: AppColors.primaryCyan, size: 20.0),
+                          child: _isLocating
+                              ? const SizedBox(
+                                  width: 20.0,
+                                  height: 20.0,
+                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.primaryCyan),
+                                )
+                              : const Icon(Icons.my_location_rounded, color: AppColors.primaryCyan, size: 20.0),
                         ),
                         const SizedBox(width: 12.0),
                         Expanded(
                           child: _isLocating
                               ? const Text(
-                                  'Obteniendo satélites GPS en Morelia...',
+                                  'Obteniendo tu ubicación GPS real...',
                                   style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
                                 )
                               : Column(
@@ -346,16 +522,28 @@ class _NewReportViewState extends State<NewReportView> {
                                   ],
                                 ),
                         ),
+                        IconButton(
+                          tooltip: 'Detectar mi GPS real',
+                          onPressed: _isLocating ? null : _fetchRealGps,
+                          icon: const Icon(Icons.gps_fixed_rounded, color: AppColors.primaryLight, size: 20.0),
+                        ),
                       ],
                     ),
+                    if (_location?.errorMessage != null && !_isLocating) ...[
+                      const SizedBox(height: 8.0),
+                      Text(
+                        _location!.errorMessage!,
+                        style: const TextStyle(color: AppColors.statusPending, fontSize: 11.0),
+                      ),
+                    ],
                     const SizedBox(height: 12.0),
                     const Divider(color: AppColors.borderSubtle, height: 1.0),
                     const SizedBox(height: 10.0),
-                    // Selector rápido de zona para pruebas de duplicados
+                    // Selector de respaldo / pruebas en zonas de Morelia
                     Row(
                       children: [
                         const Text(
-                          'Simular Zona de Morelia:',
+                          'O elegir zona:',
                           style: TextStyle(color: AppColors.textDim, fontSize: 11.0, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(width: 8.0),
@@ -363,6 +551,10 @@ class _NewReportViewState extends State<NewReportView> {
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<MoreliaLocation>(
                               value: _selectedZonePreset,
+                              hint: const Text(
+                                'Usar GPS automático actual',
+                                style: TextStyle(color: AppColors.primaryLight, fontSize: 11.5),
+                              ),
                               dropdownColor: AppColors.bgCardLight,
                               isDense: true,
                               style: const TextStyle(color: AppColors.primaryLight, fontSize: 11.5),
@@ -374,8 +566,7 @@ class _NewReportViewState extends State<NewReportView> {
                               }).toList(),
                               onChanged: (loc) {
                                 if (loc != null) {
-                                  setState(() => _selectedZonePreset = loc);
-                                  _fetchLocation(loc);
+                                  _selectPresetZone(loc);
                                 }
                               },
                             ),
@@ -388,7 +579,7 @@ class _NewReportViewState extends State<NewReportView> {
               ),
               const SizedBox(height: 22.0),
 
-              // 3. TIPO DE INFRAESTRUCTURA
+              // 3. TIPO DE INFRAESTRUCTURA (INCLUYE OTRO PROBLEMA)
               const Text(
                 '3. TIPO DE FALLA URBANA',
                 style: TextStyle(
@@ -450,7 +641,9 @@ class _NewReportViewState extends State<NewReportView> {
                 controller: _titleController,
                 style: const TextStyle(color: Colors.white, fontSize: 13.5),
                 decoration: InputDecoration(
-                  labelText: 'Título breve (ej. Bache grande en carril derecho)',
+                  labelText: isOtro
+                      ? '¿Qué problema deseas reportar? (ej. Árbol caído, alcantarilla sin tapa)'
+                      : 'Título breve (ej. Bache grande en carril derecho)',
                   labelStyle: const TextStyle(color: AppColors.textDim, fontSize: 12.5),
                   filled: true,
                   fillColor: AppColors.bgCard,
@@ -471,7 +664,9 @@ class _NewReportViewState extends State<NewReportView> {
                 maxLines: 3,
                 style: const TextStyle(color: Colors.white, fontSize: 13.5),
                 decoration: InputDecoration(
-                  labelText: 'Descripción detallada para la cuadrilla municipal',
+                  labelText: isOtro
+                      ? 'Describe la situación, riesgos y referencias del lugar'
+                      : 'Descripción detallada para la cuadrilla municipal',
                   labelStyle: const TextStyle(color: AppColors.textDim, fontSize: 12.5),
                   filled: true,
                   fillColor: AppColors.bgCard,
