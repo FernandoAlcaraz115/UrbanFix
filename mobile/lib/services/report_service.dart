@@ -12,7 +12,7 @@ class ReportService extends ChangeNotifier {
 
   ReportService._internal() {
     _loadInitialData();
-    _syncWithServer();
+    syncWithServer();
   }
 
   final List<ReportModel> _reports = [];
@@ -24,13 +24,15 @@ class ReportService extends ChangeNotifier {
   int get totalResolved => _reports.where((r) => r.status == 'resolved').length;
   int get totalActive => _reports.where((r) => r.status != 'resolved').length;
 
-  Future<void> _syncWithServer() async {
+  Future<bool> syncWithServer() async {
     final liveReports = await _apiService.getReports();
     if (liveReports != null && liveReports.isNotEmpty) {
       _reports.clear();
       _reports.addAll(liveReports);
       notifyListeners();
+      return true;
     }
+    return false;
   }
 
   void _loadInitialData() {

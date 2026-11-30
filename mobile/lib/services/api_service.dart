@@ -8,15 +8,31 @@ class ApiService {
   factory ApiService() => _instance;
   ApiService._internal();
 
-  /// URL base para comunicarse con el servidor local de UrbanFix
-  /// En Chrome / Web o Desktop: localhost:3001
-  /// En emulador Android: 10.0.2.2:3001
-  String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:3001/api';
+  /// Host personalizable para conectar el celular físico por Wi-Fi o USB (adb reverse)
+  String _customHost = kIsWeb ? 'localhost:3001' : '10.27.217.91:3001';
+
+  String get currentHost => _customHost;
+
+  void setServerHost(String host) {
+    final cleaned = host.trim().replaceAll('http://', '').replaceAll('https://', '').replaceAll('/api', '');
+    if (cleaned.isNotEmpty) {
+      _customHost = cleaned;
     }
-    // En caso de que se ejecute en emulador de Android nativo:
-    return 'http://10.0.2.2:3001/api';
+  }
+
+  /// URL base para comunicarse con el servidor local de UrbanFix
+  String get baseUrl => 'http://$_customHost/api';
+
+  /// Verifica conectividad con el servidor C4 Morelia
+  Future<bool> checkHealth() async {
+    try {
+      final response = await http.get(
+        Uri.parse('http://$_customHost/health'),
+      ).timeout(const Duration(seconds: 3));
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Obtiene los reportes desde el servidor C4 Morelia
@@ -31,7 +47,7 @@ class ApiService {
         return data.map((json) => ReportModel.fromJson(json)).toList();
       }
     } catch (e) {
-      debugPrint('[UrbanFix API] Servidor offline o no alcanzable: $e');
+      debugPrint('[UrbanFix API] Servidor offline o no alcanzable ($baseUrl): $e');
     }
     return null;
   }

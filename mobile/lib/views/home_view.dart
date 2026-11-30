@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import '../models/category_model.dart';
+import '../services/api_service.dart';
 import '../services/report_service.dart';
 import '../widgets/status_badge.dart';
 import 'new_report_view.dart';
@@ -32,6 +33,78 @@ class _HomeViewState extends State<HomeView> {
 
   void _onReportsChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _showServerConfigDialog() {
+    final controller = TextEditingController(text: ApiService().currentHost);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.bgCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.0),
+          side: const BorderSide(color: AppColors.borderSubtle),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.wifi_tethering_rounded, color: AppColors.primaryLight, size: 22.0),
+            SizedBox(width: 8.0),
+            Text('Servidor C4 Morelia', style: TextStyle(color: Colors.white, fontSize: 16.0, fontWeight: FontWeight.w800)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Ingresa la IP y puerto de tu PC en la misma red Wi-Fi (o localhost:3001 si usas cable USB):',
+              style: TextStyle(color: AppColors.textDim, fontSize: 12.0),
+            ),
+            const SizedBox(height: 12.0),
+            TextField(
+              controller: controller,
+              style: const TextStyle(color: Colors.white, fontSize: 14.0),
+              decoration: InputDecoration(
+                hintText: 'Ej: 10.27.217.91:3001',
+                hintStyle: const TextStyle(color: AppColors.textDim),
+                filled: true,
+                fillColor: AppColors.bgDark,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                  borderSide: const BorderSide(color: AppColors.borderSubtle),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar', style: TextStyle(color: AppColors.textDim)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            onPressed: () async {
+              ApiService().setServerHost(controller.text);
+              Navigator.pop(ctx);
+              final ok = await _reportService.syncWithServer();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    ok
+                        ? 'Conectado en vivo a ${ApiService().currentHost}'
+                        : 'No se pudo alcanzar ${ApiService().currentHost} (modo offline)',
+                  ),
+                  backgroundColor: ok ? AppColors.statusResolved : AppColors.statusCritical,
+                ),
+              );
+            },
+            child: const Text('Conectar', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -126,34 +199,37 @@ class _HomeViewState extends State<HomeView> {
                   ],
                 ),
 
-                // Pill C4 en vivo
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusResolved.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(20.0),
-                    border: Border.all(color: AppColors.statusResolved.withOpacity(0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 7.0,
-                        height: 7.0,
-                        decoration: const BoxDecoration(
-                          color: AppColors.statusResolved,
-                          shape: BoxShape.circle,
+                // Pill C4 en vivo (toca para configurar IP del servidor)
+                GestureDetector(
+                  onTap: _showServerConfigDialog,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+                    decoration: BoxDecoration(
+                      color: AppColors.statusResolved.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(20.0),
+                      border: Border.all(color: AppColors.statusResolved.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 7.0,
+                          height: 7.0,
+                          decoration: const BoxDecoration(
+                            color: AppColors.statusResolved,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6.0),
-                      const Text(
-                        'C4 Morelia',
-                        style: TextStyle(
-                          color: AppColors.statusResolved,
-                          fontSize: 11.0,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(width: 6.0),
+                        const Text(
+                          'C4 Morelia',
+                          style: TextStyle(
+                            color: AppColors.statusResolved,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
