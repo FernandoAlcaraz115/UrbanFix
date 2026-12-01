@@ -10,6 +10,7 @@ class UserLocationResult {
   final String address;
   final String neighborhood;
   final bool isRealGps;
+  final bool isMapPinned;
   final String? errorMessage;
 
   UserLocationResult({
@@ -18,29 +19,82 @@ class UserLocationResult {
     required this.address,
     required this.neighborhood,
     this.isRealGps = false,
+    this.isMapPinned = false,
     this.errorMessage,
   });
 }
 
 class GpsService {
+  /// Traduce cualquier par de coordenadas (lat, lon) a calle y colonia usando geocodificación inversa
+  static Future<UserLocationResult> reverseGeocodeLocation(
+    double latitude,
+    double longitude, {
+    bool isRealGps = false,
+    bool isMapPinned = false,
+  }) async {
+    String address = 'Punto exacto (${latitude.toStringAsFixed(5)}, ${longitude.toStringAsFixed(5)})';
+    String neighborhood = 'Morelia, Michoacán';
+
+    if (!kIsWeb) {
+      try {
+        final placemarks = await Geocoding().placemarkFromCoordinates(
+          latitude,
+          longitude,
+        );
+        if (placemarks.isNotEmpty) {
+          final p = placemarks.first;
+          final streetParts = <String>[];
+          if (p.thoroughfare != null && p.thoroughfare!.trim().isNotEmpty) {
+            streetParts.add(p.thoroughfare!.trim());
+          } else if (p.street != null && p.street!.trim().isNotEmpty) {
+            streetParts.add(p.street!.trim());
+          }
+          if (p.subThoroughfare != null && p.subThoroughfare!.trim().isNotEmpty) {
+            streetParts.add('#${p.subThoroughfare!.trim()}');
+          }
+          if (streetParts.isNotEmpty) {
+            address = streetParts.join(' ');
+          }
+
+          if (p.subLocality != null && p.subLocality!.trim().isNotEmpty) {
+            neighborhood = p.subLocality!.trim();
+          } else if (p.locality != null && p.locality!.trim().isNotEmpty) {
+            neighborhood = p.locality!.trim();
+          }
+        }
+      } catch (e) {
+        debugPrint('[UrbanFix GPS] Geocodificación inversa no disponible: $e');
+      }
+    }
+
+    return UserLocationResult(
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+      neighborhood: neighborhood,
+      isRealGps: isRealGps,
+      isMapPinned: isMapPinned,
+    );
+  }
+
   /// Intenta obtener la ubicación GPS real del dispositivo y traducirla a calle/colonia.
   static Future<UserLocationResult> getRealLocation() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        return _fallbackWithError('El GPS está desactivado en tu dispositivo. Actívalo o elige una zona.');
+        return _fallbackWithError('El GPS está desactivado. Actívalo o marca el punto en el mapa.');
       }
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          return _fallbackWithError('Permiso de ubicación denegado. Puedes otorgarlo en Ajustes.');
+          return _fallbackWithError('Permiso de ubicación denegado. Puedes marcar el punto en el mapa.');
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        return _fallbackWithError('Permiso de ubicación bloqueado permanentemente. Habilítalo en Ajustes.');
+        return _fallbackWithError('Permiso de ubicación bloqueado. Puedes marcar el punto en el mapa.');
       }
 
       final position = await Geolocator.getCurrentPosition(
@@ -50,52 +104,15 @@ class GpsService {
         ),
       );
 
-      String address = 'Ubicación GPS (${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)})';
-      String neighborhood = 'Morelia, Michoacán';
-
-      // Geocodificación inversa para obtener calle y colonia reales en Android/iOS
-      if (!kIsWeb) {
-        try {
-          final placemarks = await Geocoding().placemarkFromCoordinates(
-            position.latitude,
-            position.longitude,
-          );
-          if (placemarks.isNotEmpty) {
-            final p = placemarks.first;
-            final streetParts = <String>[];
-            if (p.thoroughfare != null && p.thoroughfare!.trim().isNotEmpty) {
-              streetParts.add(p.thoroughfare!.trim());
-            } else if (p.street != null && p.street!.trim().isNotEmpty) {
-              streetParts.add(p.street!.trim());
-            }
-            if (p.subThoroughfare != null && p.subThoroughfare!.trim().isNotEmpty) {
-              streetParts.add('#${p.subThoroughfare!.trim()}');
-            }
-            if (streetParts.isNotEmpty) {
-              address = streetParts.join(' ');
-            }
-
-            if (p.subLocality != null && p.subLocality!.trim().isNotEmpty) {
-              neighborhood = p.subLocality!.trim();
-            } else if (p.locality != null && p.locality!.trim().isNotEmpty) {
-              neighborhood = p.locality!.trim();
-            }
-          }
-        } catch (e) {
-          debugPrint('[UrbanFix GPS] Geocodificación inversa no disponible: $e');
-        }
-      }
-
-      return UserLocationResult(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        address: address,
-        neighborhood: neighborhood,
+      return await reverseGeocodeLocation(
+        position.latitude,
+        position.longitude,
         isRealGps: true,
+        isMapPinned: false,
       );
     } catch (e) {
       debugPrint('[UrbanFix GPS] Error obteniendo GPS real: $e');
-      return _fallbackWithError('No se pudo obtener señal GPS ahora. Usando ubicación de respaldo.');
+      return _fallbackWithError('No se pudo obtener señal GPS ahora. Puedes marcar el punto en el mapa.');
     }
   }
 
@@ -107,6 +124,7 @@ class GpsService {
       address: fallback.address,
       neighborhood: fallback.neighborhood,
       isRealGps: false,
+      isMapPinned: false,
       errorMessage: msg,
     );
   }
@@ -123,6 +141,7 @@ class GpsService {
       address: preset.address,
       neighborhood: preset.neighborhood,
       isRealGps: false,
+      isMapPinned: false,
     );
   }
 }

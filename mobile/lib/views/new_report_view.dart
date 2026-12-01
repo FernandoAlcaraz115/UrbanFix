@@ -9,6 +9,7 @@ import '../models/report_model.dart';
 import '../services/gps_service.dart';
 import '../services/report_service.dart';
 import '../widgets/duplicate_warning_dialog.dart';
+import 'map_picker_view.dart';
 
 class NewReportView extends StatefulWidget {
   final CategoryModel? initialCategory;
@@ -93,6 +94,25 @@ class _NewReportViewState extends State<NewReportView> {
       _location = loc;
       _isLocating = false;
     });
+  }
+
+  Future<void> _openMapPicker() async {
+    final result = await Navigator.push<UserLocationResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MapPickerView(
+          initialLatitude: _location?.latitude ?? 19.7024,
+          initialLongitude: _location?.longitude ?? -101.1923,
+        ),
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() {
+        _location = result;
+        _selectedZonePreset = null;
+        _isLocating = false;
+      });
+    }
   }
 
   Future<void> _capturePhoto(ImageSource source) async {
@@ -194,9 +214,11 @@ class _NewReportViewState extends State<NewReportView> {
         ReportHistoryItem(
           status: 'pending',
           date: DateTime.now(),
-          note: _location!.isRealGps
-              ? 'Reporte ciudadano ingresado con GPS real verificado'
-              : 'Reporte ciudadano ingresado desde Morelia',
+          note: _location!.isMapPinned
+              ? 'Reporte ciudadano con punto exacto marcado en el mapa'
+              : _location!.isRealGps
+                  ? 'Reporte ciudadano ingresado con GPS real verificado'
+                  : 'Reporte ciudadano ingresado desde Morelia',
         ),
       ],
     );
@@ -434,12 +456,12 @@ class _NewReportViewState extends State<NewReportView> {
               ),
               const SizedBox(height: 22.0),
 
-              // 2. GEOLOCALIZACIÓN GPS AUTOMÁTICA REAL
+              // 2. UBICACIÓN EXACTA (GPS AUTOMÁTICO O MARCAR EN EL MAPA)
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    '2. UBICACIÓN GPS AUTOMÁTICA',
+                    '2. UBICACIÓN EXACTA DEL PROBLEMA',
                     style: TextStyle(
                       color: AppColors.textDim,
                       fontSize: 11.5,
@@ -451,13 +473,26 @@ class _NewReportViewState extends State<NewReportView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
                       decoration: BoxDecoration(
-                        color: (_location!.isRealGps ? AppColors.statusResolved : AppColors.statusPending).withOpacity(0.15),
+                        color: (_location!.isMapPinned
+                                ? AppColors.primaryCyan
+                                : _location!.isRealGps
+                                    ? AppColors.statusResolved
+                                    : AppColors.statusPending)
+                            .withOpacity(0.15),
                         borderRadius: BorderRadius.circular(12.0),
                       ),
                       child: Text(
-                        _location!.isRealGps ? 'GPS Real Activo' : 'Ubicación Manual',
+                        _location!.isMapPinned
+                            ? 'Marcado en Mapa'
+                            : _location!.isRealGps
+                                ? 'GPS Real Activo'
+                                : 'Ubicación Manual',
                         style: TextStyle(
-                          color: _location!.isRealGps ? AppColors.statusResolved : AppColors.statusPending,
+                          color: _location!.isMapPinned
+                              ? AppColors.primaryCyan
+                              : _location!.isRealGps
+                                  ? AppColors.statusResolved
+                                  : AppColors.statusPending,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -472,9 +507,11 @@ class _NewReportViewState extends State<NewReportView> {
                   color: AppColors.bgCard,
                   borderRadius: BorderRadius.circular(14.0),
                   border: Border.all(
-                    color: _location?.isRealGps == true
-                        ? AppColors.statusResolved.withOpacity(0.4)
-                        : AppColors.borderSubtle,
+                    color: _location?.isMapPinned == true
+                        ? AppColors.primaryCyan.withOpacity(0.5)
+                        : _location?.isRealGps == true
+                            ? AppColors.statusResolved.withOpacity(0.4)
+                            : AppColors.borderSubtle,
                   ),
                 ),
                 child: Column(
@@ -494,7 +531,13 @@ class _NewReportViewState extends State<NewReportView> {
                                   height: 20.0,
                                   child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.primaryCyan),
                                 )
-                              : const Icon(Icons.my_location_rounded, color: AppColors.primaryCyan, size: 20.0),
+                              : Icon(
+                                  _location?.isMapPinned == true
+                                      ? Icons.pin_drop_rounded
+                                      : Icons.my_location_rounded,
+                                  color: AppColors.primaryCyan,
+                                  size: 20.0,
+                                ),
                         ),
                         const SizedBox(width: 12.0),
                         Expanded(
@@ -522,11 +565,6 @@ class _NewReportViewState extends State<NewReportView> {
                                   ],
                                 ),
                         ),
-                        IconButton(
-                          tooltip: 'Detectar mi GPS real',
-                          onPressed: _isLocating ? null : _fetchRealGps,
-                          icon: const Icon(Icons.gps_fixed_rounded, color: AppColors.primaryLight, size: 20.0),
-                        ),
                       ],
                     ),
                     if (_location?.errorMessage != null && !_isLocating) ...[
@@ -537,13 +575,52 @@ class _NewReportViewState extends State<NewReportView> {
                       ),
                     ],
                     const SizedBox(height: 12.0),
+                    // Botones principales: Marcar en el Mapa (estilo Uber) y Usar Mi GPS
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: ElevatedButton.icon(
+                            onPressed: _openMapPicker,
+                            icon: const Icon(Icons.map_rounded, size: 17.0, color: Colors.white),
+                            label: const Text(
+                              'Marcar en el Mapa',
+                              style: TextStyle(color: Colors.white, fontSize: 12.0, fontWeight: FontWeight.w700),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              padding: const EdgeInsets.symmetric(vertical: 10.0),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        Expanded(
+                          flex: 2,
+                          child: OutlinedButton.icon(
+                            onPressed: _isLocating ? null : _fetchRealGps,
+                            icon: const Icon(Icons.gps_fixed_rounded, size: 16.0, color: AppColors.primaryLight),
+                            label: const Text(
+                              'Mi GPS',
+                              style: TextStyle(color: AppColors.primaryLight, fontSize: 12.0, fontWeight: FontWeight.w700),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: AppColors.borderGlow),
+                              padding: const EdgeInsets.symmetric(vertical: 10.0),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12.0),
                     const Divider(color: AppColors.borderSubtle, height: 1.0),
                     const SizedBox(height: 10.0),
                     // Selector de respaldo / pruebas en zonas de Morelia
                     Row(
                       children: [
                         const Text(
-                          'O elegir zona:',
+                          'Zonas rápidas:',
                           style: TextStyle(color: AppColors.textDim, fontSize: 11.0, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(width: 8.0),
@@ -552,8 +629,8 @@ class _NewReportViewState extends State<NewReportView> {
                             child: DropdownButton<MoreliaLocation>(
                               value: _selectedZonePreset,
                               hint: const Text(
-                                'Usar GPS automático actual',
-                                style: TextStyle(color: AppColors.primaryLight, fontSize: 11.5),
+                                'Elegir punto de referencia en Morelia',
+                                style: TextStyle(color: AppColors.textMuted, fontSize: 11.5),
                               ),
                               dropdownColor: AppColors.bgCardLight,
                               isDense: true,
