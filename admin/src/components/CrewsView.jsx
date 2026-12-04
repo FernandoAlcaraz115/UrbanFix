@@ -1,171 +1,103 @@
 import React from 'react';
-import { 
-  Users, 
-  Wrench, 
-  Phone, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle,
-  Plus
-} from 'lucide-react';
+import { Phone, HardHat, Eye } from 'lucide-react';
 
 export default function CrewsView({ crews = [], reports = [], onSelectIncident }) {
+  const availableCount = crews.filter(c => c.status === 'available').length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#ffffff' }}>
-            Cuadrillas y Técnicos Municipales
-          </h2>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Supervisión del estado operativo y asignación de brigadas de obras públicas
+          <h1 style={{ fontSize: '1.3rem', fontWeight: 700 }}>Cuadrillas de campo</h1>
+          <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+            Supervisión de brigadas técnicas, jefes responsables y órdenes de trabajo activas en Morelia.
           </p>
         </div>
-
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <div style={{
-            background: 'rgba(16, 185, 129, 0.1)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
-            padding: '6px 14px',
-            borderRadius: 'var(--radius-full)',
-            fontSize: '0.8rem',
-            color: '#34d399',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}>
-            <span className="pulse-dot" />
-            {crews.filter(c => c.status === 'available').length} Disponibles para Despacho
-          </div>
-        </div>
+        <span className="badge badge-resolved">
+          {availableCount} de {crews.length} disponibles
+        </span>
       </div>
 
-      {/* Grid of Crew Cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-        gap: '16px'
-      }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
         {crews.map((crew) => {
           const assignedReports = reports.filter(r => r.assignedCrewId === crew.id && r.status !== 'resolved');
           const isAvailable = crew.status === 'available';
 
           return (
-            <div
-              key={crew.id}
-              className="glass-panel"
-              style={{
-                padding: '18px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-                background: 'rgba(15, 23, 42, 0.65)'
-              }}
-            >
-              {/* Header */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <div key={crew.id} className="uf-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
                 <div>
-                  <h3 style={{ fontSize: '0.98rem', fontWeight: 700, color: '#f8fafc', marginBottom: '2px' }}>
+                  <h3 style={{ fontSize: '0.94rem', fontWeight: 600, color: 'var(--text-main)' }}>
                     {crew.name}
                   </h3>
-                  <div style={{ fontSize: '0.74rem', color: '#60a5fa', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--brand-cantera)', fontWeight: 500, marginTop: '2px' }}>
                     {crew.department}
                   </div>
                 </div>
-
-                <span style={{
-                  padding: '3px 8px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  background: isAvailable ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                  color: isAvailable ? '#34d399' : '#fbbf24',
-                  border: isAvailable ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)'
-                }}>
-                  {isAvailable ? 'Disponible' : 'En Obra'}
+                <span className={`badge ${isAvailable ? 'badge-resolved' : 'badge-pending'}`}>
+                  {isAvailable ? 'Disponible' : 'En campo'}
                 </span>
               </div>
 
-              {/* Technician Info */}
-              <div style={{
-                background: 'rgba(10, 14, 23, 0.5)',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-subtle)',
-                fontSize: '0.78rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px'
-              }}>
-                <div style={{ color: 'var(--text-muted)' }}>
-                  Jefe de brigada: <strong style={{ color: '#ffffff' }}>{crew.leadTechnician}</strong>
+              <div
+                style={{
+                  background: 'var(--bg-canvas)',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-default)',
+                  fontSize: '0.8rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-main)', fontWeight: 500 }}>
+                  <HardHat size={14} color="var(--brand-petrol)" />
+                  <span>{crew.leadTechnician}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8' }}>
-                  <Phone size={13} color="#38bdf8" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '0.76rem' }}>
+                  <Phone size={13} />
                   <span>{crew.phone}</span>
                 </div>
               </div>
 
-              {/* Active Tasks List */}
               <div>
-                <div style={{ 
-                  fontSize: '0.72rem', 
-                  fontWeight: 700, 
-                  color: 'var(--text-dim)', 
-                  textTransform: 'uppercase',
-                  marginBottom: '8px',
-                  display: 'flex',
-                  justifyContent: 'space-between'
-                }}>
-                  <span>Incidencias asignadas activas</span>
-                  <span style={{ color: '#ffffff' }}>{assignedReports.length}</span>
+                <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '8px' }}>
+                  Incidencias asignadas ({assignedReports.length})
                 </div>
-
                 {assignedReports.length === 0 ? (
-                  <div style={{
-                    padding: '12px',
-                    textAlign: 'center',
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    borderRadius: '6px',
-                    color: 'var(--text-dim)',
-                    fontSize: '0.75rem'
-                  }}>
-                    Sin reportes en curso actualmente
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', padding: '10px', border: '1px dashed var(--border-strong)', borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
+                    Sin órdenes activas en este momento
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {assignedReports.map((rep) => (
-                      <div
+                      <button
                         key={rep.id}
+                        type="button"
                         onClick={() => onSelectIncident(rep)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          padding: '6px 10px',
-                          background: 'rgba(255, 255, 255, 0.04)',
-                          borderRadius: '6px',
-                          fontSize: '0.75rem',
+                          gap: '8px',
+                          padding: '8px 10px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--border-default)',
+                          background: 'var(--bg-surface)',
                           cursor: 'pointer',
-                          transition: 'background 0.15s ease'
+                          textAlign: 'left',
+                          width: '100%'
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(59, 130, 246, 0.15)'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)'}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-                          <span style={{ color: '#93c5fd', fontWeight: 600 }}>{rep.ticketNumber}</span>
-                          <span style={{ color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '160px' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--brand-petrol)' }}>{rep.ticketNumber}</div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {rep.title}
-                          </span>
+                          </div>
                         </div>
-                        <span className={`badge badge-${rep.status}`} style={{ fontSize: '0.62rem', padding: '1px 5px' }}>
-                          {rep.status}
-                        </span>
-                      </div>
+                        <Eye size={14} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
+                      </button>
                     ))}
                   </div>
                 )}

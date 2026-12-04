@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
-import StatsCards from './components/StatsCards';
+import DashboardView from './components/DashboardView';
 import IncidentsMap from './components/IncidentsMap';
 import KanbanBoard from './components/KanbanBoard';
 import IncidentsTable from './components/IncidentsTable';
 import CrewsView from './components/CrewsView';
+import DepartmentsView from './components/DepartmentsView';
 import AnalyticsView from './components/AnalyticsView';
+import CitizensView from './components/CitizensView';
+import SettingsView from './components/SettingsView';
 import IncidentDetailModal from './components/IncidentDetailModal';
 import LiveToast from './components/LiveToast';
 import { INITIAL_CATEGORIES, INITIAL_CREWS, INITIAL_REPORTS } from './data/mockData';
@@ -15,34 +18,43 @@ import { fetchLiveReports, subscribeToLiveEvents, updateReportOnServer, playChim
 
 export default function App() {
   const [reports, setReports] = useState(INITIAL_REPORTS);
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
-  const [crews, setCrews] = useState(INITIAL_CREWS);
+  const [categories] = useState(INITIAL_CATEGORIES);
+  const [crews] = useState(INITIAL_CREWS);
 
   // Navigation & Filter State
-  const [currentTab, setCurrentTab] = useState('map'); // 'map' | 'kanban' | 'table' | 'stats' | 'crews'
+  const [currentTab, setCurrentTab] = useState('dashboard');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Theme State (light institutional default, optional dark)
+  const [theme, setTheme] = useState('light');
+  const [isLiveConnected, setIsLiveConnected] = useState(false);
 
   // Selected report for inspection modal & map focus
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [focusedIncident, setFocusedIncident] = useState(null);
   const [liveToast, setLiveToast] = useState(null);
 
-  // Sincronización en vivo con el Servidor C4 Morelia
   useEffect(() => {
-    // 1. Cargar datos iniciales desde el servidor
-    fetchLiveReports().then(data => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  // Sincronización en vivo con servidor local (SSE)
+  useEffect(() => {
+    fetchLiveReports().then((data) => {
       if (Array.isArray(data) && data.length > 0) {
         setReports(data);
       }
     });
 
-    // 2. Escuchar stream de eventos SSE en tiempo real
     const unsubscribe = subscribeToLiveEvents((event) => {
-      if (event.type === 'REPORT_CREATED') {
+      if (event.type === 'CONNECTED') {
+        setIsLiveConnected(true);
+      } else if (event.type === 'REPORT_CREATED') {
         const newRep = event.data;
-        setReports(prev => {
+        setReports((prev) => {
           if (prev.some(r => r.id === newRep.id || r.ticketNumber === newRep.ticketNumber)) return prev;
           return [newRep, ...prev];
         });
@@ -50,81 +62,76 @@ export default function App() {
         setLiveToast({ report: newRep });
       } else if (event.type === 'REPORT_UPVOTED') {
         const updated = event.data;
-        setReports(prev => prev.map(r => (r.id === updated.id ? { ...r, upvotesCount: updated.upvotesCount } : r)));
+        setReports((prev) => prev.map(r => (r.id === updated.id ? { ...r, upvotesCount: updated.upvotesCount } : r)));
       } else if (event.type === 'REPORT_STATUS_CHANGED') {
         const updated = event.data;
-        setReports(prev => prev.map(r => (r.id === updated.id ? { ...r, status: updated.status, assignedCrewId: updated.assignedCrewId } : r)));
+        setReports((prev) =>
+          prev.map(r => (r.id === updated.id ? { ...r, status: updated.status, assignedCrewId: updated.assignedCrewId } : r))
+        );
       }
     });
 
     return () => unsubscribe();
   }, []);
 
-  // Handle report status change
   const handleStatusChange = (reportId, newStatus) => {
     updateReportOnServer(reportId, { status: newStatus });
-    setReports(prev => prev.map(rep => {
-      if (rep.id === reportId) {
-        const historyEntry = {
-          status: newStatus,
-          date: new Date().toISOString(),
-          note: `Estado actualizado a ${newStatus} por Supervisor C4 Morelia`
-        };
-        const updated = {
-          ...rep,
-          status: newStatus,
-          history: [...(rep.history || []), historyEntry]
-        };
-        if (newStatus === 'resolved') {
-          updated.resolvedAt = new Date().toISOString();
+    setReports((prev) =>
+      prev.map((rep) => {
+        if (rep.id === reportId) {
+          const historyEntry = {
+            status: newStatus,
+            date: new Date().toISOString(),
+            note: `Estado actualizado a ${newStatus} por Supervisión Municipal`
+          };
+          const updated = {
+            ...rep,
+            status: newStatus,
+            history: [...(rep.history || []), historyEntry]
+          };
+          if (newStatus === 'resolved') {
+            updated.resolvedAt = new Date().toISOString();
+          }
+          return updated;
         }
-        return updated;
-      }
-      return rep;
-    }));
+        return rep;
+      })
+    );
 
-    // Update inspected modal if open
     if (selectedIncident && selectedIncident.id === reportId) {
-      setSelectedIncident(prev => ({
-        ...prev,
-        status: newStatus
-      }));
+      setSelectedIncident((prev) => ({ ...prev, status: newStatus }));
     }
   };
 
-  // Handle crew assignment
   const handleAssignCrew = (reportId, crewId) => {
     updateReportOnServer(reportId, { assignedCrewId: crewId });
-    setReports(prev => prev.map(rep => {
-      if (rep.id === reportId) {
-        const newStatus = (rep.status === 'pending' || rep.status === 'in_review') ? 'assigned' : rep.status;
-        return {
-          ...rep,
-          assignedCrewId: crewId,
-          status: newStatus
-        };
-      }
-      return rep;
-    }));
+    setReports((prev) =>
+      prev.map((rep) => {
+        if (rep.id === reportId) {
+          const newStatus = rep.status === 'pending' || rep.status === 'in_review' ? 'assigned' : rep.status;
+          return { ...rep, assignedCrewId: crewId, status: newStatus };
+        }
+        return rep;
+      })
+    );
 
     if (selectedIncident && selectedIncident.id === reportId) {
-      setSelectedIncident(prev => ({
+      setSelectedIncident((prev) => ({
         ...prev,
         assignedCrewId: crewId,
-        status: (prev.status === 'pending' || prev.status === 'in_review') ? 'assigned' : prev.status
+        status: prev.status === 'pending' || prev.status === 'in_review' ? 'assigned' : prev.status
       }));
     }
   };
 
-  // Filter reports according to category, status, and search query
-  const filteredReports = reports.filter(r => {
+  const filteredReports = reports.filter((r) => {
     if (selectedCategory && r.categoryId !== selectedCategory) return false;
     if (statusFilter !== 'all' && r.status !== statusFilter) return false;
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
-      const matchTicket = r.ticketNumber.toLowerCase().includes(q);
-      const matchTitle = r.title.toLowerCase().includes(q);
-      const matchAddress = r.address.toLowerCase().includes(q);
+      const matchTicket = (r.ticketNumber || '').toLowerCase().includes(q);
+      const matchTitle = (r.title || '').toLowerCase().includes(q);
+      const matchAddress = (r.address || '').toLowerCase().includes(q);
       const matchNeighborhood = (r.neighborhood || '').toLowerCase().includes(q);
       if (!matchTicket && !matchTitle && !matchAddress && !matchNeighborhood) return false;
     }
@@ -134,27 +141,18 @@ export default function App() {
   const criticalCount = reports.filter(r => r.priority === 'critical' && r.status !== 'resolved').length;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      
-      {/* Top Navigation */}
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-canvas)' }}>
       <Navbar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         criticalCount={criticalCount}
-        isMockMode={!isSupabaseConfigured}
+        isLiveConnected={isLiveConnected}
+        theme={theme}
+        onToggleTheme={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
+        onToggleSidebar={() => setSidebarOpen(o => !o)}
       />
 
-      {/* Main Container: Sidebar + Content */}
-      <div style={{
-        display: 'flex',
-        gap: '24px',
-        padding: '20px 24px 30px 24px',
-        maxWidth: '1800px',
-        width: '100%',
-        margin: '0 auto',
-        flex: 1
-      }}>
-        {/* Navigation Sidebar */}
+      <div className="uf-layout">
         <Sidebar
           currentTab={currentTab}
           setCurrentTab={setCurrentTab}
@@ -162,23 +160,48 @@ export default function App() {
           selectedCategory={selectedCategory}
           setSelectedCategory={setSelectedCategory}
           reports={reports}
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
         />
 
-        {/* Dynamic Main Workspace */}
-        <main style={{ flex: 1, minWidth: 0 }}>
-          
-          {/* Top High-level KPI Bar (always visible) */}
-          <StatsCards reports={reports} />
-
-          {/* Active Tab View */}
-          {currentTab === 'map' && (
-            <IncidentsMap
-              reports={filteredReports}
+        <main className="uf-main">
+          {currentTab === 'dashboard' && (
+            <DashboardView
+              reports={reports}
+              filteredReports={filteredReports}
               categories={categories}
-              onSelectIncident={(incident) => setSelectedIncident(incident)}
+              onSelectIncident={setSelectedIncident}
+              onNavigate={setCurrentTab}
               statusFilter={statusFilter}
               setStatusFilter={setStatusFilter}
               focusedIncident={focusedIncident}
+            />
+          )}
+
+          {currentTab === 'map' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <h1 style={{ fontSize: '1.3rem', fontWeight: 700 }}>Mapa operativo de Morelia</h1>
+                <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  Supervisión geográfica de incidencias urbanas con agrupación por proximidad y filtros en tiempo real.
+                </p>
+              </div>
+              <IncidentsMap
+                reports={filteredReports}
+                categories={categories}
+                onSelectIncident={setSelectedIncident}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                focusedIncident={focusedIncident}
+              />
+            </div>
+          )}
+
+          {currentTab === 'table' && (
+            <IncidentsTable
+              reports={filteredReports}
+              categories={categories}
+              onSelectIncident={setSelectedIncident}
             />
           )}
 
@@ -187,17 +210,24 @@ export default function App() {
               reports={filteredReports}
               categories={categories}
               crews={crews}
-              onSelectIncident={(incident) => setSelectedIncident(incident)}
+              onSelectIncident={setSelectedIncident}
               onStatusChange={handleStatusChange}
             />
           )}
 
-          {currentTab === 'table' && (
-            <IncidentsTable
-              reports={filteredReports}
-              categories={categories}
+          {currentTab === 'crews' && (
+            <CrewsView
               crews={crews}
-              onSelectIncident={(incident) => setSelectedIncident(incident)}
+              reports={reports}
+              onSelectIncident={setSelectedIncident}
+            />
+          )}
+
+          {currentTab === 'departments' && (
+            <DepartmentsView
+              categories={categories}
+              reports={reports}
+              crews={crews}
             />
           )}
 
@@ -208,17 +238,21 @@ export default function App() {
             />
           )}
 
-          {currentTab === 'crews' && (
-            <CrewsView
-              crews={crews}
-              reports={reports}
-              onSelectIncident={(incident) => setSelectedIncident(incident)}
+          {currentTab === 'citizens' && (
+            <CitizensView reports={reports} />
+          )}
+
+          {currentTab === 'settings' && (
+            <SettingsView
+              theme={theme}
+              onToggleTheme={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
+              isLiveConnected={isLiveConnected}
+              isSupabaseConfigured={isSupabaseConfigured}
             />
           )}
         </main>
       </div>
 
-      {/* Deep Inspection & Dispatch Modal */}
       {selectedIncident && (
         <IncidentDetailModal
           report={selectedIncident}
@@ -230,7 +264,6 @@ export default function App() {
         />
       )}
 
-      {/* Real-time incoming report toast */}
       <LiveToast
         toast={liveToast}
         onDismiss={() => setLiveToast(null)}

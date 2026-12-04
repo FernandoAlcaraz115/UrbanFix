@@ -72,7 +72,7 @@ class CategoryModel {
       slug: 'otro',
       icon: Icons.more_horiz_rounded,
       color: AppColors.catOtro,
-      department: 'Atención Ciudadana y Canalización C4 Morelia',
+      department: 'Atención Ciudadana y Canalización Municipal',
       slaHours: 48,
     ),
   ];

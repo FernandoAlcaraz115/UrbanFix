@@ -1,36 +1,27 @@
 import React from 'react';
-import { 
-  ArrowRight, 
-  MapPin, 
-  Clock, 
-  AlertCircle, 
-  Wrench, 
-  CheckCircle2, 
-  UserCheck,
-  ChevronRight,
-  Eye
-} from 'lucide-react';
+import { MapPin, ArrowRight, Eye, HardHat } from 'lucide-react';
 
-export default function KanbanBoard({ 
-  reports = [], 
-  categories = [], 
+export default function KanbanBoard({
+  reports = [],
+  categories = [],
   crews = [],
   onSelectIncident,
-  onStatusChange 
+  onStatusChange
 }) {
   const columns = [
-    { id: 'pending', title: 'Recibidos', color: '#f59e0b', description: 'Nuevos reportes sin procesar' },
-    { id: 'in_review', title: 'En Revisión', color: '#a855f7', description: 'Validación en C5' },
-    { id: 'assigned', title: 'Asignados', color: '#3b82f6', description: 'Con cuadrilla asignada' },
-    { id: 'in_progress', title: 'En Obra', color: '#06b6d4', description: 'Cuadrilla laborando en sitio' },
-    { id: 'resolved', title: 'Resueltos', color: '#10b981', description: 'Verificados y concluidos' }
+    { id: 'pending', title: 'Recibidos', description: 'Reportes nuevos por validar' },
+    { id: 'in_review', title: 'Validados', description: 'Revisión municipal' },
+    { id: 'assigned', title: 'Asignados', description: 'Con cuadrilla designada' },
+    { id: 'in_progress', title: 'En atención', description: 'Trabajo activo en campo' },
+    { id: 'resolved', title: 'Resueltos', description: 'Incidencias concluidas' }
   ];
 
-  const getCategory = (catId) => categories.find(c => c.id === catId) || { name: 'General', color: '#3b82f6' };
+  const getCategory = (catId) =>
+    categories.find(c => c.id === catId) || { name: 'General', color: '#69756F' };
   const getCrew = (crewId) => crews.find(c => c.id === crewId);
 
-  const getNextStatus = (currentStatus) => {
-    switch (currentStatus) {
+  const getNextStatus = (status) => {
+    switch (status) {
       case 'pending': return 'in_review';
       case 'in_review': return 'assigned';
       case 'assigned': return 'in_progress';
@@ -40,229 +31,150 @@ export default function KanbanBoard({
   };
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(5, minmax(260px, 1fr))',
-      gap: '16px',
-      overflowX: 'auto',
-      paddingBottom: '20px'
-    }}>
-      {columns.map((col) => {
-        const columnReports = reports.filter(r => r.status === col.id);
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div>
+        <h1 style={{ fontSize: '1.3rem', fontWeight: 700 }}>Tablero de despacho</h1>
+        <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+          Seguimiento por etapa operativa del ciclo de atención ciudadana en Morelia.
+        </p>
+      </div>
 
-        return (
-          <div
-            key={col.id}
-            className="glass-panel"
-            style={{
-              padding: '16px',
-              minHeight: '620px',
-              display: 'flex',
-              flexDirection: 'column',
-              background: 'rgba(15, 23, 42, 0.6)',
-              borderTop: `3px solid ${col.color}`
-            }}
-          >
-            {/* Column Header */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '14px',
-              paddingBottom: '10px',
-              borderBottom: '1px solid var(--border-subtle)'
-            }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#f8fafc' }}>
-                    {col.title}
-                  </h3>
-                  <span style={{
-                    background: `${col.color}22`,
-                    color: col.color,
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.75rem',
-                    fontWeight: 700
-                  }}>
-                    {columnReports.length}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(5, minmax(250px, 1fr))',
+          gap: '14px',
+          overflowX: 'auto',
+          paddingBottom: '12px'
+        }}
+      >
+        {columns.map((col) => {
+          const items = reports.filter(r => r.status === col.id);
+          return (
+            <div
+              key={col.id}
+              style={{
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-default)',
+                borderRadius: 'var(--radius-md)',
+                padding: '12px',
+                minHeight: '540px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px'
+              }}
+            >
+              <div style={{ padding: '2px 4px 8px 4px', borderBottom: '1px solid var(--border-default)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <h3 style={{ fontSize: '0.86rem', fontWeight: 600 }}>{col.title}</h3>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      background: 'var(--bg-surface)',
+                      color: 'var(--text-secondary)',
+                      border: '1px solid var(--border-default)',
+                      padding: '1px 8px',
+                      borderRadius: 'var(--radius-full)'
+                    }}
+                  >
+                    {items.length}
                   </span>
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.71rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                   {col.description}
                 </div>
               </div>
-            </div>
 
-            {/* Column Cards */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              flex: 1,
-              overflowY: 'auto'
-            }}>
-              {columnReports.length === 0 ? (
-                <div style={{
-                  padding: '30px 10px',
-                  textAlign: 'center',
-                  color: 'var(--text-dim)',
-                  fontSize: '0.8rem',
-                  border: '1px dashed rgba(255, 255, 255, 0.08)',
-                  borderRadius: '8px'
-                }}>
-                  Sin incidencias en esta fase
-                </div>
-              ) : (
-                columnReports.map((report) => {
-                  const category = getCategory(report.categoryId);
-                  const crew = getCrew(report.assignedCrewId);
-                  const nextStatus = getNextStatus(report.status);
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                {items.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '24px 12px',
+                      textAlign: 'center',
+                      fontSize: '0.78rem',
+                      color: 'var(--text-dim)',
+                      border: '1px dashed var(--border-strong)',
+                      borderRadius: 'var(--radius-sm)'
+                    }}
+                  >
+                    Sin reportes en esta etapa
+                  </div>
+                ) : (
+                  items.map((rep) => {
+                    const cat = getCategory(rep.categoryId);
+                    const crew = getCrew(rep.assignedCrewId);
+                    const next = getNextStatus(rep.status);
 
-                  return (
-                    <div
-                      key={report.id}
-                      style={{
-                        background: 'rgba(10, 14, 23, 0.85)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: '10px',
-                        padding: '12px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.25)'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-                        e.currentTarget.style.transform = 'translateY(-2px)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--border-subtle)';
-                        e.currentTarget.style.transform = 'none';
-                      }}
-                      onClick={() => onSelectIncident(report)}
-                    >
-                      {/* Top tags */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                        <span style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          color: category.color,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}>
-                          ● {category.name.split('/')[0]}
-                        </span>
-                        <span className={`badge badge-${report.priority}`} style={{ fontSize: '0.65rem', padding: '2px 6px' }}>
-                          {report.priority}
-                        </span>
-                      </div>
-
-                      {/* Image Thumbnail if exists */}
-                      {report.photoUrl && (
-                        <div style={{
-                          width: '100%',
-                          height: '90px',
-                          borderRadius: '6px',
-                          overflow: 'hidden',
-                          marginBottom: '8px'
-                        }}>
-                          <img 
-                            src={report.photoUrl} 
-                            alt={report.title} 
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        </div>
-                      )}
-
-                      {/* Title & Ticket */}
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: '2px' }}>
-                        {report.ticketNumber}
-                      </div>
-                      <h4 style={{ 
-                        fontSize: '0.84rem', 
-                        fontWeight: 600, 
-                        color: '#f1f5f9', 
-                        lineHeight: '1.3',
-                        marginBottom: '8px' 
-                      }}>
-                        {report.title}
-                      </h4>
-
-                      {/* Address */}
-                      <div style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '6px', 
-                        color: 'var(--text-muted)', 
-                        fontSize: '0.72rem',
-                        marginBottom: '10px'
-                      }}>
-                        <MapPin size={12} />
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {report.neighborhood || report.address}
-                        </span>
-                      </div>
-
-                      {/* Assigned crew indicator */}
-                      {crew && (
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          background: 'rgba(59, 130, 246, 0.1)',
-                          border: '1px solid rgba(59, 130, 246, 0.2)',
-                          padding: '4px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.7rem',
-                          color: '#93c5fd',
-                          marginBottom: '8px'
-                        }}>
-                          <Wrench size={11} />
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {crew.name}
+                    return (
+                      <div
+                        key={rep.id}
+                        className="uf-card uf-card-interactive"
+                        style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--brand-petrol)' }}>
+                            {rep.ticketNumber}
+                          </span>
+                          <span className={`badge badge-${rep.priority}`}>
+                            {rep.priority === 'critical' ? 'Crítica' : rep.priority === 'high' ? 'Alta' : rep.priority === 'medium' ? 'Media' : 'Baja'}
                           </span>
                         </div>
-                      )}
 
-                      {/* Card Footer Actions */}
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        paddingTop: '8px',
-                        borderTop: '1px solid rgba(255, 255, 255, 0.06)'
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          onClick={() => onSelectIncident(report)}
-                          className="btn btn-secondary btn-sm"
-                          style={{ fontSize: '0.7rem', padding: '4px 8px' }}
-                        >
-                          <Eye size={12} />
-                          <span>Ver</span>
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: cat.color }} />
+                          <span>{cat.name.split('/')[0].trim()}</span>
+                        </div>
 
-                        {nextStatus && (
-                          <button
-                            onClick={() => onStatusChange(report.id, nextStatus)}
-                            className="btn btn-primary btn-sm"
-                            style={{ fontSize: '0.7rem', padding: '4px 8px', gap: '4px' }}
-                          >
-                            <span>Avanzar</span>
-                            <ChevronRight size={12} />
-                          </button>
+                        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', lineHeight: 1.35 }}>
+                          {rep.title}
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
+                          <MapPin size={12} />
+                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {rep.neighborhood || rep.address}
+                          </span>
+                        </div>
+
+                        {crew && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.72rem', color: 'var(--brand-petrol)', fontWeight: 500 }}>
+                            <HardHat size={12} />
+                            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {crew.leadTechnician}
+                            </span>
+                          </div>
                         )}
+
+                        <div style={{ display: 'flex', gap: '6px', paddingTop: '6px', borderTop: '1px solid var(--border-default)' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ flex: 1 }}
+                            onClick={() => onSelectIncident(rep)}
+                          >
+                            <Eye size={12} /> Ver
+                          </button>
+                          {next && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              style={{ flex: 1 }}
+                              onClick={() => onStatusChange(rep.id, next)}
+                            >
+                              Avanzar <ArrowRight size={12} />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
+                    );
+                  })
+                )}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

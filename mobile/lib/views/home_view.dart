@@ -41,16 +41,19 @@ class _HomeViewState extends State<HomeView> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.bgCard,
+        backgroundColor: AppColors.bgSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.0),
+          borderRadius: BorderRadius.circular(14.0),
           side: const BorderSide(color: AppColors.borderSubtle),
         ),
         title: const Row(
           children: [
-            Icon(Icons.wifi_tethering_rounded, color: AppColors.primaryLight, size: 22.0),
+            Icon(Icons.settings_ethernet_rounded, color: AppColors.petrol, size: 20.0),
             SizedBox(width: 8.0),
-            Text('Servidor C4 Morelia', style: TextStyle(color: Colors.white, fontSize: 16.0, fontWeight: FontWeight.w800)),
+            Text(
+              'Conexión del servidor',
+              style: TextStyle(color: AppColors.textMain, fontSize: 16.0, fontWeight: FontWeight.w700),
+            ),
           ],
         ),
         content: Column(
@@ -58,22 +61,15 @@ class _HomeViewState extends State<HomeView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Ingresa la IP y puerto de tu PC en la misma red Wi-Fi (o localhost:3001 si usas cable USB):',
-              style: TextStyle(color: AppColors.textDim, fontSize: 12.0),
+              'Ingresa la IP y puerto del servidor local en tu red Wi-Fi (o localhost:3001 por USB):',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5, height: 1.4),
             ),
             const SizedBox(height: 12.0),
             TextField(
               controller: controller,
-              style: const TextStyle(color: Colors.white, fontSize: 14.0),
-              decoration: InputDecoration(
+              style: const TextStyle(color: AppColors.textMain, fontSize: 14.0),
+              decoration: const InputDecoration(
                 hintText: 'Ej: 10.27.217.91:3001',
-                hintStyle: const TextStyle(color: AppColors.textDim),
-                filled: true,
-                fillColor: AppColors.bgDark,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                  borderSide: const BorderSide(color: AppColors.borderSubtle),
-                ),
               ),
             ),
           ],
@@ -81,10 +77,9 @@ class _HomeViewState extends State<HomeView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar', style: TextStyle(color: AppColors.textDim)),
+            child: const Text('Cancelar', style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
             onPressed: () async {
               ApiService().setServerHost(controller.text);
               Navigator.pop(ctx);
@@ -94,49 +89,61 @@ class _HomeViewState extends State<HomeView> {
                 SnackBar(
                   content: Text(
                     ok
-                        ? 'Conectado en vivo a ${ApiService().currentHost}'
-                        : 'No se pudo alcanzar ${ApiService().currentHost} (modo offline)',
+                        ? 'Conectado a ${ApiService().currentHost}'
+                        : 'Sin respuesta en ${ApiService().currentHost} (modo local)',
                   ),
-                  backgroundColor: ok ? AppColors.statusResolved : AppColors.statusCritical,
+                  backgroundColor: ok ? AppColors.statusResolved : AppColors.statusPending,
                 ),
               );
             },
-            child: const Text('Conectar', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            child: const Text('Conectar'),
           ),
         ],
       ),
     );
   }
 
+  void _openNewReport([CategoryModel? category]) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => NewReportView(initialCategory: category)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgDark,
+      backgroundColor: AppColors.bgCanvas,
       body: _currentIndex == 0 ? _buildHomeContent() : const MyReportsView(),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: AppColors.bgCard,
+          color: AppColors.bgSurface,
           border: Border(top: BorderSide(color: AppColors.borderSubtle)),
         ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          selectedItemColor: AppColors.primaryLight,
-          unselectedItemColor: AppColors.textDim,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.0),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11.0),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_rounded),
-              label: 'Inicio',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_rounded),
-              label: 'Mis Reportes',
-            ),
-          ],
+        child: SafeArea(
+          top: false,
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) => setState(() => _currentIndex = index),
+            backgroundColor: AppColors.bgSurface,
+            elevation: 0,
+            selectedItemColor: AppColors.petrol,
+            unselectedItemColor: AppColors.textMuted,
+            selectedLabelStyle: const TextStyle(fontSize: 12.0, fontWeight: FontWeight.w600),
+            unselectedLabelStyle: const TextStyle(fontSize: 12.0, fontWeight: FontWeight.w500),
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home_outlined),
+                activeIcon: Icon(Icons.home_rounded),
+                label: 'Inicio',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.assignment_outlined),
+                activeIcon: Icon(Icons.assignment_rounded),
+                label: 'Mis reportes',
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -147,50 +154,54 @@ class _HomeViewState extends State<HomeView> {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+        padding: const EdgeInsets.fromLTRB(18.0, 14.0, 18.0, 24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Municipal
+            // 1. Encabezado Institucional
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
                   children: [
                     Container(
-                      width: 42.0,
-                      height: 42.0,
+                      width: 38.0,
+                      height: 38.0,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppColors.primary, AppColors.primaryCyan],
-                        ),
-                        borderRadius: BorderRadius.circular(12.0),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withOpacity(0.35),
-                            blurRadius: 10.0,
-                          ),
-                        ],
+                        color: AppColors.petrol,
+                        borderRadius: BorderRadius.circular(10.0),
                       ),
-                      child: const Icon(Icons.location_city_rounded, color: Colors.white, size: 24.0),
+                      child: const Icon(Icons.account_balance_rounded, color: Colors.white, size: 20.0),
                     ),
-                    const SizedBox(width: 12.0),
-                    Column(
+                    const SizedBox(width: 11.0),
+                    const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'UrbanFix',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18.0,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.5,
-                          ),
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'UrbanFix',
+                              style: TextStyle(
+                                color: AppColors.textMain,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            Text(
+                              ' · Civic Technology',
+                              style: TextStyle(
+                                color: AppColors.cantera,
+                                fontSize: 12.0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
-                          'H. Ayuntamiento de Morelia',
+                          'Ayuntamiento de Morelia, Mich.',
                           style: TextStyle(
-                            color: AppColors.textDim,
+                            color: AppColors.textMuted,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -200,225 +211,167 @@ class _HomeViewState extends State<HomeView> {
                   ],
                 ),
 
-                // Pill C4 en vivo (toca para configurar IP del servidor)
-                GestureDetector(
-                  onTap: _showServerConfigDialog,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+                // Perfil / Configuración de conexión
+                IconButton(
+                  onPressed: _showServerConfigDialog,
+                  tooltip: 'Perfil y conexión del servidor',
+                  icon: Container(
+                    width: 36.0,
+                    height: 36.0,
                     decoration: BoxDecoration(
-                      color: AppColors.statusResolved.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(20.0),
-                      border: Border.all(color: AppColors.statusResolved.withOpacity(0.3)),
+                      color: AppColors.bgSurface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: const Icon(Icons.person_outline_rounded, color: AppColors.petrol, size: 19.0),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18.0),
+
+            // 2. Tarjeta de Acción Principal (Sobria y Funcional)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18.0),
+              decoration: BoxDecoration(
+                color: AppColors.bgSurface,
+                borderRadius: BorderRadius.circular(14.0),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Atención Ciudadana de Morelia',
+                    style: TextStyle(
+                      color: AppColors.cantera,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4.0),
+                  const Text(
+                    'Reporta una incidencia urbana',
+                    style: TextStyle(
+                      color: AppColors.textMain,
+                      fontSize: 18.0,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 6.0),
+                  const Text(
+                    'Adjunta una fotografía, confirma la ubicación en el mapa y da seguimiento puntual a tu folio.',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13.0,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 14.0),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _openNewReport(),
+                          icon: const Icon(Icons.add_a_photo_outlined, size: 18.0),
+                          label: const Text('Nuevo reporte'),
+                        ),
+                      ),
+                      const SizedBox(width: 10.0),
+                      OutlinedButton(
+                        onPressed: () => setState(() => _currentIndex = 1),
+                        child: const Text('Mis folios'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22.0),
+
+            // 3. Categorías de Incidencias
+            const Text(
+              'Categorías de infraestructura',
+              style: TextStyle(
+                color: AppColors.textMain,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 10.0),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10.0,
+                mainAxisSpacing: 10.0,
+                childAspectRatio: 2.55,
+              ),
+              itemCount: CategoryModel.defaults.length,
+              itemBuilder: (context, index) {
+                final cat = CategoryModel.defaults[index];
+                return InkWell(
+                  onTap: () => _openNewReport(cat),
+                  borderRadius: BorderRadius.circular(10.0),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgSurface,
+                      borderRadius: BorderRadius.circular(10.0),
+                      border: Border.all(color: AppColors.borderSubtle),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 7.0,
-                          height: 7.0,
-                          decoration: const BoxDecoration(
-                            color: AppColors.statusResolved,
-                            shape: BoxShape.circle,
+                          width: 32.0,
+                          height: 32.0,
+                          decoration: BoxDecoration(
+                            color: cat.color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(8.0),
                           ),
+                          child: Icon(cat.icon, color: cat.color, size: 17.0),
                         ),
-                        const SizedBox(width: 6.0),
-                        const Text(
-                          'C4 Morelia',
-                          style: TextStyle(
-                            color: AppColors.statusResolved,
-                            fontSize: 11.0,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: 9.0),
+                        Expanded(
+                          child: Text(
+                            cat.name.split('/')[0].trim(),
+                            style: const TextStyle(
+                              color: AppColors.textMain,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
-            const SizedBox(height: 20.0),
+            const SizedBox(height: 22.0),
 
-            // Banner Principal CTA (Reportar Ahora)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
-                ),
-                borderRadius: BorderRadius.circular(20.0),
-                border: Border.all(color: AppColors.primary.withOpacity(0.4)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.2),
-                    blurRadius: 20.0,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6.0),
-                        ),
-                        child: const Text(
-                          'REPORTE CIUDADANO EN 15s',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.0,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10.0),
-                  const Text(
-                    '¿Viste un bache o una fuga en Morelia?',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18.0,
-                      fontWeight: FontWeight.w800,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 6.0),
-                  const Text(
-                    'Saca una foto y nuestro GPS georreferencia el lugar exacto para despachar a la cuadrilla municipal.',
-                    style: TextStyle(
-                      color: Color(0xFFCBD5E1),
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 18.0),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48.0,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const NewReportView()),
-                        );
-                      },
-                      icon: const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 20.0),
-                      label: const Text(
-                        'REPORTAR AHORA CON FOTO',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                          color: Colors.white,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24.0),
-
-            // Categorías Rápidas
-            const Text(
-              'CATEGORÍAS DE ATENCIÓN',
-              style: TextStyle(
-                color: AppColors.textDim,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-              ),
-            ),
-            const SizedBox(height: 12.0),
-
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: CategoryModel.defaults.map((cat) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 10.0),
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => NewReportView(initialCategory: cat),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(14.0),
-                      child: Container(
-                        width: 110.0,
-                        padding: const EdgeInsets.all(12.0),
-                        decoration: BoxDecoration(
-                          color: AppColors.bgCard,
-                          borderRadius: BorderRadius.circular(14.0),
-                          border: Border.all(color: AppColors.borderSubtle),
-                        ),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 40.0,
-                              height: 40.0,
-                              decoration: BoxDecoration(
-                                color: cat.color.withOpacity(0.16),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(cat.icon, color: cat.color, size: 20.0),
-                            ),
-                            const SizedBox(height: 8.0),
-                            Text(
-                              cat.name.split('/')[0].trim(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            const SizedBox(height: 26.0),
-
-            // Actividad Reciente en Morelia
+            // 4. Reportes Recientes en Morelia
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'REPORTES RECIENTES EN MORELIA',
+                  'Reportes recientes en Morelia',
                   style: TextStyle(
-                    color: AppColors.textDim,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
+                    color: AppColors.textMain,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 TextButton(
                   onPressed: () => setState(() => _currentIndex = 1),
                   child: const Text(
-                    'Ver Todos',
-                    style: TextStyle(color: AppColors.primaryLight, fontSize: 12.0, fontWeight: FontWeight.w700),
+                    'Ver todos',
+                    style: TextStyle(color: AppColors.accentBlue, fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -438,16 +391,14 @@ class _HomeViewState extends State<HomeView> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => ReportDetailView(report: report),
-                      ),
+                      MaterialPageRoute(builder: (_) => ReportDetailView(report: report)),
                     );
                   },
                   borderRadius: BorderRadius.circular(12.0),
                   child: Container(
                     padding: const EdgeInsets.all(12.0),
                     decoration: BoxDecoration(
-                      color: AppColors.bgCard,
+                      color: AppColors.bgSurface,
                       borderRadius: BorderRadius.circular(12.0),
                       border: Border.all(color: AppColors.borderSubtle),
                     ),
@@ -456,8 +407,8 @@ class _HomeViewState extends State<HomeView> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8.0),
                           child: SizedBox(
-                            width: 50.0,
-                            height: 50.0,
+                            width: 64.0,
+                            height: 64.0,
                             child: ReportImage(imageUrl: report.photoUrl, fit: BoxFit.cover),
                           ),
                         ),
@@ -470,31 +421,45 @@ class _HomeViewState extends State<HomeView> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    category.name.split('/')[0].trim(),
-                                    style: TextStyle(
-                                      color: category.color,
-                                      fontSize: 11.0,
+                                    report.ticketNumber,
+                                    style: const TextStyle(
+                                      color: AppColors.petrol,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  StatusBadge(status: report.status, isSmall: true),
+                                  StatusBadge(status: report.status),
                                 ],
                               ),
-                              const SizedBox(height: 3.0),
+                              const SizedBox(height: 4.0),
                               Text(
                                 report.title,
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.5,
+                                  color: AppColors.textMain,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 3.0),
-                              Text(
-                                report.neighborhood,
-                                style: const TextStyle(color: AppColors.textDim, fontSize: 11.0),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 6.0,
+                                    height: 6.0,
+                                    decoration: BoxDecoration(color: category.color, shape: BoxShape.circle),
+                                  ),
+                                  const SizedBox(width: 5.0),
+                                  Expanded(
+                                    child: Text(
+                                      '${category.name.split('/')[0].trim()} · ${report.neighborhood}',
+                                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

@@ -1,482 +1,506 @@
-import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap, ZoomControl } from 'react-leaflet';
+import React, { useState, useEffect, useMemo } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
 import L from 'leaflet';
-import { 
-  Maximize2, 
-  Eye, 
-  MapPin, 
-  Clock, 
-  AlertTriangle, 
+import {
+  MapPin,
+  Clock,
   ThumbsUp,
   Layers,
-  Wrench,
-  Navigation,
+  Compass,
   ExternalLink,
-  Satellite,
-  Compass
+  Eye,
+  X
 } from 'lucide-react';
 
-// Generar DivIcon personalizado con colores y badges según categoría y severidad
-function createCustomPin(categoryColor, isCritical, categorySlug) {
-  const isBache = categorySlug === 'bache';
-  const isFuga = categorySlug === 'fuga';
-  const isLuz = categorySlug === 'luminaria';
-  const isSemaforo = categorySlug === 'semaforo';
-  const isOtro = categorySlug === 'otro';
+const STATUS_LABELS = {
+  pending: 'Recibido',
+  in_review: 'Validado',
+  assigned: 'Asignado',
+  in_progress: 'En atención',
+  resolved: 'Resuelto'
+};
 
-  let symbol = '●';
-  if (isBache) symbol = '🚧';
-  else if (isFuga) symbol = '💧';
-  else if (isLuz) symbol = '💡';
-  else if (isSemaforo) symbol = '🚦';
-  else if (isOtro) symbol = '📌';
-  else symbol = '🗑️';
-
-  const criticalPulse = isCritical 
-    ? `<div style="position: absolute; width: 44px; height: 44px; border-radius: 50%; background: rgba(239, 68, 68, 0.4); animation: pulse-border 1.5s infinite; top: -6px; left: -6px; z-index: -1;"></div>`
+function createCategoryPin(categoryColor, isCritical) {
+  const ring = isCritical
+    ? `<div style="position:absolute;inset:-4px;border-radius:50%;border:2px solid #D64D4D;opacity:0.65;"></div>`
     : '';
-
   return L.divIcon({
-    className: 'custom-leaflet-marker',
+    className: 'uf-map-marker',
     html: `
-      <div style="position: relative; width: 32px; height: 32px;">
-        ${criticalPulse}
+      <div style="position:relative;width:24px;height:24px;">
+        ${ring}
         <div style="
-          width: 32px; 
-          height: 32px; 
-          border-radius: 50%; 
-          background: ${categoryColor}; 
-          border: 2px solid #ffffff; 
-          box-shadow: 0 4px 12px rgba(0,0,0,0.6); 
-          display: flex; 
-          align-items: center; 
-          justify-content: center; 
-          font-size: 14px;
-          cursor: pointer;
-          transition: transform 0.2s ease;
+          width:24px;height:24px;border-radius:50%;
+          background:${categoryColor};
+          border:2.5px solid #FFFFFF;
+          box-shadow:0 2px 6px rgba(32,41,35,0.32);
+          display:flex;align-items:center;justify-content:center;
         ">
-          ${symbol}
+          <div style="width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.92);"></div>
         </div>
       </div>
     `,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-    popupAnchor: [0, -20]
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -14]
   });
 }
 
-// Controlador interno de Leaflet para garantizar renderizado de tiles y recentrado
-function MapController({ centerTrigger, defaultCenter, focusedIncident }) {
+function createClusterPin(count) {
+  const size = count >= 10 ? 38 : 34;
+  return L.divIcon({
+    className: 'uf-cluster-marker',
+    html: `
+      <div style="
+        width:${size}px;height:${size}px;border-radius:50%;
+        background:#253B36;color:#FFFFFF;
+        border:2.5px solid #FFFFFF;
+        box-shadow:0 3px 10px rgba(32,41,35,0.35);
+        display:flex;align-items:center;justify-content:center;
+        font-family:Inter,sans-serif;font-size:12px;font-weight:700;
+      ">${count}</div>
+    `,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2]
+  });
+}
+
+function MapController({ centerTrigger, defaultCenter, focusedIncident, onZoomChange, zoomTarget }) {
   const map = useMap();
 
+  useMapEvents({
+    zoomend: () => onZoomChange(map.getZoom())
+  });
+
   useEffect(() => {
-    // Forzar recalculo de dimensiones para evitar tiles grises en carga inicial
     const t1 = setTimeout(() => map.invalidateSize(), 150);
-    const t2 = setTimeout(() => map.invalidateSize(), 500);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
+    const t2 = setTimeout(() => map.invalidateSize(), 450);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [map]);
 
   useEffect(() => {
-    if (focusedIncident && focusedIncident.latitude && focusedIncident.longitude) {
-      map.flyTo([focusedIncident.latitude, focusedIncident.longitude], 16, { duration: 1.4 });
+    if (focusedIncident?.latitude && focusedIncident?.longitude) {
+      map.flyTo([focusedIncident.latitude, focusedIncident.longitude], 16, { duration: 1.0 });
     }
   }, [focusedIncident, map]);
 
   useEffect(() => {
+    if (zoomTarget) {
+      map.flyTo([zoomTarget.lat, zoomTarget.lon], Math.min(map.getZoom() + 2, 17), { duration: 0.7 });
+    }
+  }, [zoomTarget, map]);
+
+  useEffect(() => {
     if (centerTrigger > 0) {
-      map.flyTo(defaultCenter, 14, { duration: 1.2 });
+      map.flyTo(defaultCenter, 13, { duration: 1.0 });
     }
   }, [centerTrigger, defaultCenter, map]);
 
   return null;
 }
 
-export default function IncidentsMap({ 
-  reports = [], 
+export default function IncidentsMap({
+  reports = [],
   categories = [],
   onSelectIncident,
-  statusFilter,
+  statusFilter = 'all',
   setStatusFilter,
-  focusedIncident
+  focusedIncident,
+  compactHeight
 }) {
-  // 'dark' (Esri Dark Canvas), 'streets' (OpenStreetMap), 'satellite' (Esri Satellite)
-  const [mapStyle, setMapStyle] = useState('dark');
+  const [mapStyle, setMapStyle] = useState('light'); // 'light' | 'streets' | 'satellite'
   const [centerTrigger, setCenterTrigger] = useState(0);
+  const [zoom, setZoom] = useState(13);
+  const [zoomTarget, setZoomTarget] = useState(null);
+  const [previewIncident, setPreviewIncident] = useState(null);
 
-  // Coordenadas de Morelia, Michoacán (Centro Histórico / Catedral de Morelia)
   const moreliaCenter = [19.7024, -101.1923];
 
-  const getCategory = (catId) => categories.find(c => c.id === catId) || { color: '#3b82f6', name: 'General', slug: 'general' };
+  const getCategory = (catId) =>
+    categories.find(c => c.id === catId) || { color: '#253B36', name: 'General', slug: 'general', department: 'Ayuntamiento de Morelia' };
+
+  // Agrupación espacial ligera de marcadores cercanos según nivel de zoom
+  const clusteredItems = useMemo(() => {
+    const valid = reports.filter(r => r.latitude && r.longitude);
+    if (zoom >= 15) {
+      return valid.map(r => ({ type: 'single', report: r }));
+    }
+
+    // Distancia en grados según zoom (a menor zoom, mayor radio de agrupación)
+    const threshold = zoom <= 12 ? 0.018 : zoom === 13 ? 0.009 : 0.004;
+    const used = new Set();
+    const result = [];
+
+    for (let i = 0; i < valid.length; i++) {
+      if (used.has(i)) continue;
+      const base = valid[i];
+      const group = [base];
+      used.add(i);
+
+      for (let j = i + 1; j < valid.length; j++) {
+        if (used.has(j)) continue;
+        const other = valid[j];
+        const dLat = Math.abs(base.latitude - other.latitude);
+        const dLon = Math.abs(base.longitude - other.longitude);
+        if (dLat <= threshold && dLon <= threshold) {
+          group.push(other);
+          used.add(j);
+        }
+      }
+
+      if (group.length === 1) {
+        result.push({ type: 'single', report: base });
+      } else {
+        const avgLat = group.reduce((s, r) => s + r.latitude, 0) / group.length;
+        const avgLon = group.reduce((s, r) => s + r.longitude, 0) / group.length;
+        result.push({ type: 'cluster', lat: avgLat, lon: avgLon, reports: group });
+      }
+    }
+    return result;
+  }, [reports, zoom]);
+
+  const statusTabs = [
+    { id: 'all', label: 'Todos' },
+    { id: 'pending', label: 'Recibidos' },
+    { id: 'assigned', label: 'Asignados' },
+    { id: 'in_progress', label: 'En atención' },
+    { id: 'resolved', label: 'Resueltos' }
+  ];
+
+  const styleOptions = [
+    { id: 'light', label: 'Claro' },
+    { id: 'streets', label: 'Calles' },
+    { id: 'satellite', label: 'Satélite' }
+  ];
 
   return (
-    <div className="glass-panel" style={{
-      position: 'relative',
-      borderRadius: 'var(--radius-md)',
-      overflow: 'hidden',
-      height: 'calc(100vh - 240px)',
-      minHeight: '520px',
-      border: '1px solid var(--border-subtle)'
-    }}>
-      {/* Top Floating Map Toolbar */}
-      <div style={{
-        position: 'absolute',
-        top: '16px',
-        left: '16px',
-        right: '16px',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        pointerEvents: 'none',
-        flexWrap: 'wrap',
-        gap: '10px'
-      }}>
-        {/* Status Filter Badges */}
-        <div style={{
+    <div className="uf-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      {/* Clean Integrated Toolbar */}
+      <div
+        style={{
+          padding: '12px 16px',
+          borderBottom: '1px solid var(--border-default)',
           display: 'flex',
-          gap: '8px',
-          background: 'rgba(15, 23, 42, 0.90)',
-          backdropFilter: 'blur(12px)',
-          padding: '6px 12px',
-          borderRadius: 'var(--radius-full)',
-          border: '1px solid var(--border-subtle)',
-          pointerEvents: 'auto',
-          boxShadow: '0 8px 20px rgba(0,0,0,0.5)'
-        }}>
-          {[
-            { id: 'all', label: 'Todos' },
-            { id: 'pending', label: 'Pendientes' },
-            { id: 'assigned', label: 'Asignados' },
-            { id: 'in_progress', label: 'En Obra' },
-            { id: 'resolved', label: 'Resueltos' }
-          ].map((st) => (
-            <button
-              key={st.id}
-              onClick={() => setStatusFilter(st.id)}
-              style={{
-                background: statusFilter === st.id ? 'var(--primary)' : 'transparent',
-                color: statusFilter === st.id ? '#ffffff' : 'var(--text-muted)',
-                border: 'none',
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.75rem',
-                fontWeight: statusFilter === st.id ? 700 : 500,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              {st.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Controls: Recentering & Map View Toggle */}
-        <div style={{
-          display: 'flex',
-          gap: '8px',
-          pointerEvents: 'auto'
-        }}>
-          {/* Centrar en Morelia */}
-          <button
-            onClick={() => setCenterTrigger(prev => prev + 1)}
-            className="btn btn-secondary btn-sm"
-            style={{
-              background: 'rgba(15, 23, 42, 0.90)',
-              backdropFilter: 'blur(12px)',
-              fontSize: '0.75rem',
-              padding: '6px 12px',
-              border: '1px solid var(--border-subtle)',
-              boxShadow: '0 8px 20px rgba(0,0,0,0.4)',
-              color: '#38bdf8'
-            }}
-            title="Centrar mapa en la Catedral de Morelia"
-          >
-            <Navigation size={14} />
-            <span>Centrar en Morelia</span>
-          </button>
-
-          {/* Selector de Capas */}
-          <div style={{
-            display: 'flex',
-            gap: '4px',
-            background: 'rgba(15, 23, 42, 0.90)',
-            backdropFilter: 'blur(12px)',
-            padding: '3px',
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--border-subtle)',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.4)'
-          }}>
-            <button
-              onClick={() => setMapStyle('dark')}
-              style={{
-                background: mapStyle === 'dark' ? 'var(--primary)' : 'transparent',
-                color: mapStyle === 'dark' ? '#ffffff' : 'var(--text-muted)',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                fontSize: '0.73rem',
-                fontWeight: mapStyle === 'dark' ? 700 : 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Layers size={13} />
-              <span>Oscuro</span>
-            </button>
-
-            <button
-              onClick={() => setMapStyle('streets')}
-              style={{
-                background: mapStyle === 'streets' ? 'var(--primary)' : 'transparent',
-                color: mapStyle === 'streets' ? '#ffffff' : 'var(--text-muted)',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                fontSize: '0.73rem',
-                fontWeight: mapStyle === 'streets' ? 700 : 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Compass size={13} />
-              <span>Calles</span>
-            </button>
-
-            <button
-              onClick={() => setMapStyle('satellite')}
-              style={{
-                background: mapStyle === 'satellite' ? 'var(--primary)' : 'transparent',
-                color: mapStyle === 'satellite' ? '#ffffff' : 'var(--text-muted)',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                fontSize: '0.73rem',
-                fontWeight: mapStyle === 'satellite' ? 700 : 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Satellite size={13} />
-              <span>Satélite</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Floating Category Legend */}
-      <div style={{
-        position: 'absolute',
-        bottom: '16px',
-        left: '16px',
-        zIndex: 1000,
-        background: 'rgba(15, 23, 42, 0.90)',
-        backdropFilter: 'blur(12px)',
-        padding: '12px 16px',
-        borderRadius: '12px',
-        border: '1px solid var(--border-subtle)',
-        fontSize: '0.74rem',
-        boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-        maxWidth: '260px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-          <div style={{ fontWeight: 700, color: '#f1f5f9' }}>
-            Mapa de Morelia, Mich.
-          </div>
-          <span style={{ fontSize: '0.68rem', color: '#38bdf8', fontWeight: 600 }}>C4 Municipal</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-          {categories.map((c) => (
-            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                backgroundColor: c.color,
-                boxShadow: `0 0 6px ${c.color}`
-              }} />
-              <span style={{ color: 'var(--text-muted)' }}>{c.name.split('/')[0].trim()}</span>
-            </div>
-          ))}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '4px' }}>
-            <span style={{
-              width: '10px',
-              height: '10px',
-              borderRadius: '50%',
-              backgroundColor: '#ef4444',
-              boxShadow: '0 0 8px #ef4444'
-            }} />
-            <span style={{ color: '#f87171', fontWeight: 600 }}>Alerta Crítica / Emergencia</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Actual Leaflet Map */}
-      <MapContainer
-        center={moreliaCenter}
-        zoom={13}
-        maxZoom={18}
-        minZoom={10}
-        style={{ width: '100%', height: '100%', background: '#0a0e17' }}
-        zoomControl={false}
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+          background: 'var(--bg-surface)'
+        }}
       >
-        <ZoomControl position="bottomright" />
-        <MapController centerTrigger={centerTrigger} defaultCenter={moreliaCenter} focusedIncident={focusedIncident} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+          {statusTabs.map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter && setStatusFilter(tab.id)}
+                style={{
+                  padding: '5px 11px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid',
+                  borderColor: active ? 'var(--brand-petrol)' : 'transparent',
+                  background: active ? 'var(--brand-petrol)' : 'transparent',
+                  color: active ? '#FFFFFF' : 'var(--text-secondary)',
+                  fontSize: '0.77rem',
+                  fontWeight: active ? 600 : 500,
+                  cursor: 'pointer',
+                  transition: 'all 140ms ease'
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* 1. MODO OSCURO (Esri World Dark Gray Canvas: 100% Gratuito y sin API Key) */}
-        {mapStyle === 'dark' && (
-          <>
-            <TileLayer
-              key="esri-dark-base"
-              attribution='&copy; <a href="https://www.esri.com/">Esri</a>'
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-              maxZoom={16}
-            />
-            <TileLayer
-              key="esri-dark-ref"
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
-              maxZoom={16}
-            />
-          </>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: 'var(--bg-canvas)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '2px'
+            }}
+          >
+            {styleOptions.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setMapStyle(opt.id)}
+                style={{
+                  padding: '4px 9px',
+                  border: 'none',
+                  borderRadius: '4px',
+                  background: mapStyle === opt.id ? 'var(--bg-surface)' : 'transparent',
+                  color: mapStyle === opt.id ? 'var(--text-main)' : 'var(--text-secondary)',
+                  fontSize: '0.74rem',
+                  fontWeight: mapStyle === opt.id ? 600 : 400,
+                  cursor: 'pointer',
+                  boxShadow: mapStyle === opt.id ? 'var(--shadow-xs)' : 'none'
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
 
-        {/* 2. MODO CALLES (OpenStreetMap: 100% Gratuito, detalle calle por calle de Morelia) */}
-        {mapStyle === 'streets' && (
-          <TileLayer
-            key="osm-streets"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maxZoom={19}
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setCenterTrigger(c => c + 1)}
+          >
+            <Compass size={13} /> Morelia
+          </button>
+        </div>
+      </div>
+
+      {/* Map Viewport */}
+      <div style={{ position: 'relative', height: compactHeight || 'calc(100vh - 220px)', minHeight: '420px', width: '100%' }}>
+        <MapContainer
+          center={moreliaCenter}
+          zoom={13}
+          zoomControl={false}
+          style={{ width: '100%', height: '100%', zIndex: 1 }}
+        >
+          <ZoomControl position="bottomright" />
+          <MapController
+            centerTrigger={centerTrigger}
+            defaultCenter={moreliaCenter}
+            focusedIncident={focusedIncident}
+            onZoomChange={setZoom}
+            zoomTarget={zoomTarget}
           />
-        )}
 
-        {/* 3. MODO SATÉLITE HD (Esri World Imagery + Capa de Calles) */}
-        {mapStyle === 'satellite' && (
-          <>
+          {mapStyle === 'light' && (
+            <>
+              <TileLayer
+                attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={16}
+              />
+              <TileLayer
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={16}
+              />
+            </>
+          )}
+
+          {mapStyle === 'streets' && (
             <TileLayer
-              key="esri-satellite"
-              attribution='&copy; <a href="https://www.esri.com/">Esri</a>, Maxar'
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-              maxZoom={18}
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
             />
-            <TileLayer
-              key="esri-sat-labels"
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
-              maxZoom={18}
-            />
-          </>
-        )}
+          )}
 
-        {reports.map((report) => {
-          const category = getCategory(report.categoryId);
-          const isCritical = report.priority === 'critical';
-          const pin = createCustomPin(category.color, isCritical, category.slug);
+          {mapStyle === 'satellite' && (
+            <>
+              <TileLayer
+                attribution='Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={18}
+              />
+              <TileLayer
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={18}
+              />
+            </>
+          )}
 
-          return (
-            <Marker
-              key={report.id}
-              position={[report.latitude, report.longitude]}
-              icon={pin}
-            >
-              <Popup>
-                <div style={{ padding: '6px', maxWidth: '280px' }}>
-                  {/* Image Preview */}
-                  {report.photoUrl && (
-                    <div style={{
-                      width: '100%',
-                      height: '120px',
-                      borderRadius: '8px',
-                      overflow: 'hidden',
-                      marginBottom: '10px',
-                      position: 'relative'
-                    }}>
-                      <img 
-                        src={report.photoUrl} 
-                        alt={report.title} 
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                      <span className={`badge badge-${report.status}`} style={{
-                        position: 'absolute',
-                        top: '8px',
-                        right: '8px',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.6)'
-                      }}>
-                        {report.status.replace('_', ' ')}
+          {clusteredItems.map((item, idx) => {
+            if (item.type === 'cluster') {
+              return (
+                <Marker
+                  key={`cluster-${idx}-${item.reports.length}`}
+                  position={[item.lat, item.lon]}
+                  icon={createClusterPin(item.reports.length)}
+                  eventHandlers={{
+                    click: () => setZoomTarget({ lat: item.lat, lon: item.lon, ts: Date.now() })
+                  }}
+                />
+              );
+            }
+
+            const rep = item.report;
+            const cat = getCategory(rep.categoryId);
+            const isCrit = rep.priority === 'critical' && rep.status !== 'resolved';
+
+            return (
+              <Marker
+                key={rep.id}
+                position={[rep.latitude, rep.longitude]}
+                icon={createCategoryPin(cat.color, isCrit)}
+                eventHandlers={{
+                  click: () => setPreviewIncident(rep)
+                }}
+              >
+                <Popup maxWidth={260}>
+                  <div style={{ padding: '4px 2px', fontFamily: 'var(--font-main)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: cat.color }}>
+                        {rep.ticketNumber}
+                      </span>
+                      <span className={`badge badge-${rep.status}`}>
+                        {STATUS_LABELS[rep.status] || rep.status}
                       </span>
                     </div>
-                  )}
-
-                  {/* Header info */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                    <span style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      color: category.color,
-                      textTransform: 'uppercase'
-                    }}>
-                      {category.name.split('/')[0]}
-                    </span>
-                    <span style={{ color: 'var(--text-dim)', fontSize: '0.7rem' }}>•</span>
-                    <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                      {report.ticketNumber}
-                    </span>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '4px' }}>
+                      {rep.title}
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                      {rep.address}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ width: '100%' }}
+                      onClick={() => onSelectIncident && onSelectIncident(rep)}
+                    >
+                      <Eye size={13} /> Abrir expediente
+                    </button>
                   </div>
+                </Popup>
+              </Marker>
+            );
+          })}
+        </MapContainer>
 
-                  <h4 style={{ 
-                    fontSize: '0.88rem', 
-                    fontWeight: 700, 
-                    color: '#f8fafc', 
-                    marginBottom: '6px',
-                    lineHeight: '1.25' 
-                  }}>
-                    {report.title}
-                  </h4>
+        {/* Compact Legend (Bottom-Left) */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '14px',
+            left: '14px',
+            zIndex: 400,
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-sm)',
+            padding: '8px 12px',
+            boxShadow: 'var(--shadow-sm)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '10px',
+            maxWidth: '420px'
+          }}
+        >
+          {categories.map((cat) => (
+            <span
+              key={cat.id}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '0.71rem',
+                color: 'var(--text-secondary)',
+                fontWeight: 500
+              }}
+            >
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: cat.color }} />
+              {cat.name.split('/')[0].trim()}
+            </span>
+          ))}
+        </div>
 
-                  <p style={{ 
-                    fontSize: '0.75rem', 
-                    color: 'var(--text-muted)', 
-                    marginBottom: '10px',
-                    lineHeight: '1.4' 
-                  }}>
-                    {report.description.length > 90 ? `${report.description.slice(0, 90)}...` : report.description}
-                  </p>
-
-                  <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '6px', 
-                    fontSize: '0.72rem', 
-                    color: 'var(--text-dim)', 
-                    marginBottom: '12px' 
-                  }}>
-                    <MapPin size={13} color="#94a3b8" />
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {report.address}
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => onSelectIncident(report)}
-                    className="btn btn-primary"
-                    style={{ width: '100%', fontSize: '0.78rem', padding: '6px 12px' }}
-                  >
-                    <Eye size={14} />
-                    <span>Inspeccionar & Despachar</span>
-                  </button>
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
-      </MapContainer>
+        {/* Selected Incident Quick Side Panel */}
+        {previewIncident && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '14px',
+              right: '14px',
+              width: '300px',
+              zIndex: 450,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-md)',
+              boxShadow: 'var(--shadow-md)',
+              overflow: 'hidden'
+            }}
+          >
+            {previewIncident.photoUrl && (
+              <div style={{ height: '120px', position: 'relative', background: 'var(--bg-subtle)' }}>
+                <img
+                  src={previewIncident.photoUrl}
+                  alt={previewIncident.title}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setPreviewIncident(null)}
+                  aria-label="Cerrar panel"
+                  style={{
+                    position: 'absolute',
+                    top: '8px',
+                    right: '8px',
+                    width: '26px',
+                    height: '26px',
+                    borderRadius: '50%',
+                    border: '1px solid var(--border-default)',
+                    background: 'var(--bg-surface)',
+                    color: 'var(--text-main)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+            <div style={{ padding: '12px 14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--brand-petrol)' }}>
+                  {previewIncident.ticketNumber}
+                </span>
+                <span className={`badge badge-${previewIncident.status}`}>
+                  {STATUS_LABELS[previewIncident.status] || previewIncident.status}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '6px' }}>
+                {previewIncident.title}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <MapPin size={12} /> {previewIncident.address}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <Clock size={12} /> {new Date(previewIncident.createdAt).toLocaleDateString('es-MX')}
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <ThumbsUp size={12} /> {previewIncident.upvotesCount || 1} apoyos
+                  </span>
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => onSelectIncident && onSelectIncident(previewIncident)}
+                >
+                  Ver detalle
+                </button>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${previewIncident.latitude},${previewIncident.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary btn-sm"
+                  title="Abrir en Google Maps"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <ExternalLink size={13} />
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

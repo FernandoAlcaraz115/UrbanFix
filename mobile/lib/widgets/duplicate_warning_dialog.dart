@@ -20,69 +20,51 @@ class DuplicateWarningDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: AppColors.bgSurface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20.0),
-        side: const BorderSide(color: AppColors.borderSubtle, width: 1.0),
+        borderRadius: BorderRadius.circular(14.0),
+        side: const BorderSide(color: AppColors.borderSubtle),
       ),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
       child: Padding(
-        padding: const EdgeInsets.all(22.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header con icono de alerta inteligente
             Row(
               children: [
                 Container(
-                  width: 44.0,
-                  height: 44.0,
+                  padding: const EdgeInsets.all(8.0),
                   decoration: BoxDecoration(
-                    color: AppColors.catBache.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(color: AppColors.catBache.withOpacity(0.4)),
+                    color: AppColors.statusPending.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(8.0),
                   ),
-                  child: const Icon(
-                    Icons.radar_rounded,
-                    color: AppColors.catBache,
-                    size: 24.0,
-                  ),
+                  child: const Icon(Icons.info_outline_rounded, color: Color(0xFF9A6B16), size: 20.0),
                 ),
-                const SizedBox(width: 14.0),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '¡Reporte Cercano Detectado!',
-                        style: TextStyle(
-                          color: AppColors.textMain,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        'A solo ${distanceMeters.toStringAsFixed(0)} metros de tu ubicación',
-                        style: const TextStyle(
-                          color: AppColors.catBache,
-                          fontSize: 12.0,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 10.0),
+                const Expanded(
+                  child: Text(
+                    'Reporte cercano detectado',
+                    style: TextStyle(
+                      color: AppColors.textMain,
+                      fontSize: 16.0,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16.0),
-
-            // Tarjeta del reporte existente
+            const SizedBox(height: 12.0),
+            Text(
+              'Ya existe una incidencia registrada a ${distanceMeters.round()} metros de esta ubicación. Puedes sumar tu apoyo (+1) para aumentar su prioridad.',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 13.0, height: 1.45),
+            ),
+            const SizedBox(height: 14.0),
             Container(
               padding: const EdgeInsets.all(12.0),
               decoration: BoxDecoration(
-                color: AppColors.bgDark,
-                borderRadius: BorderRadius.circular(12.0),
+                color: AppColors.bgCanvas,
+                borderRadius: BorderRadius.circular(10.0),
                 border: Border.all(color: AppColors.borderSubtle),
               ),
               child: Column(
@@ -94,12 +76,12 @@ class DuplicateWarningDialog extends StatelessWidget {
                       Text(
                         existingReport.ticketNumber,
                         style: const TextStyle(
-                          color: AppColors.primaryLight,
+                          color: AppColors.petrol,
                           fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
                       ),
-                      StatusBadge(status: existingReport.status, isSmall: true),
+                      StatusBadge(status: existingReport.status),
                     ],
                   ),
                   const SizedBox(height: 6.0),
@@ -108,99 +90,42 @@ class DuplicateWarningDialog extends StatelessWidget {
                     style: const TextStyle(
                       color: AppColors.textMain,
                       fontWeight: FontWeight.w600,
-                      fontSize: 13.0,
+                      fontSize: 13.5,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6.0),
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on_outlined, size: 14.0, color: AppColors.textDim),
-                      const SizedBox(width: 4.0),
-                      Expanded(
-                        child: Text(
-                          existingReport.address,
-                          style: const TextStyle(color: AppColors.textDim, fontSize: 11.5),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8.0),
-                  Row(
-                    children: [
-                      const Icon(Icons.thumb_up_alt_rounded, size: 14.0, color: AppColors.statusReview),
-                      const SizedBox(width: 6.0),
-                      Text(
-                        '${existingReport.upvotesCount} ciudadanos ya apoyaron este reporte',
-                        style: const TextStyle(
-                          color: AppColors.statusReview,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 4.0),
+                  Text(
+                    '${existingReport.address} · ${existingReport.upvotesCount} apoyos',
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16.0),
-
-            const Text(
-              'Para agilizar la atención municipal y no saturar a las cuadrillas, te recomendamos sumar tu apoyo (+1) a este reporte existente.',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12.0,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 20.0),
-
-            // Botón 1: Sumar mi apoyo (Recomendado)
+            const SizedBox(height: 18.0),
             SizedBox(
               width: double.infinity,
-              height: 48.0,
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.of(context).pop();
                   onUpvoteExisting();
                 },
-                icon: const Icon(Icons.thumb_up_alt_rounded, size: 18.0, color: Colors.white),
-                label: const Text(
-                  'Sumar mi apoyo (+1) a este reporte',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-                  elevation: 2,
-                ),
+                icon: const Icon(Icons.thumb_up_alt_outlined, size: 17.0),
+                label: const Text('Sumar apoyo (+1) a este reporte'),
               ),
             ),
-            const SizedBox(height: 10.0),
-
-            // Botón 2: Es una falla diferente
+            const SizedBox(height: 8.0),
             SizedBox(
               width: double.infinity,
-              height: 44.0,
               child: OutlinedButton(
                 onPressed: () {
                   Navigator.of(context).pop();
                   onProceedAnyway();
                 },
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.borderSubtle),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-                ),
-                child: const Text(
-                  'No, es otra falla distinta (Continuar)',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                child: const Text('Es un problema distinto, crear nuevo'),
               ),
             ),
           ],

@@ -5,7 +5,7 @@ export const INITIAL_CATEGORIES = [
     name: 'Bache / Asfalto Dañado',
     slug: 'bache',
     icon: 'Hammer',
-    color: '#f97316',
+    color: '#C96B3B',
     department: 'Secretaría de Obras Públicas de Morelia (Mantenimiento Vial)',
     slaHours: 72
   },
@@ -14,7 +14,7 @@ export const INITIAL_CATEGORIES = [
     name: 'Luminaria Fundida / Apagada',
     slug: 'luminaria',
     icon: 'Lightbulb',
-    color: '#eab308',
+    color: '#C28A24',
     department: 'Dirección de Alumbrado Público de Morelia',
     slaHours: 48
   },
@@ -23,7 +23,7 @@ export const INITIAL_CATEGORIES = [
     name: 'Fuga de Agua Potable / Drenaje',
     slug: 'fuga',
     icon: 'Droplets',
-    color: '#06b6d4',
+    color: '#2E7FA6',
     department: 'OOAPAS Morelia (Agua Potable y Alcantarillado)',
     slaHours: 24
   },
@@ -32,7 +32,7 @@ export const INITIAL_CATEGORIES = [
     name: 'Semáforo Averiado',
     slug: 'semaforo',
     icon: 'AlertTriangle',
-    color: '#ef4444',
+    color: '#C94A4A',
     department: 'Secretaría de Movilidad y Orden Urbano (SEMOV Morelia)',
     slaHours: 12
   },
@@ -41,7 +41,7 @@ export const INITIAL_CATEGORIES = [
     name: 'Basura Acumulada / Escombros',
     slug: 'basura',
     icon: 'Trash2',
-    color: '#10b981',
+    color: '#2A8C6A',
     department: 'Secretaría de Servicios Públicos (Residuos Sólidos)',
     slaHours: 36
   },
@@ -50,8 +50,8 @@ export const INITIAL_CATEGORIES = [
     name: 'Otro Problema / Incidencia Urbana',
     slug: 'otro',
     icon: 'MoreHorizontal',
-    color: '#8b5cf6',
-    department: 'Atención Ciudadana y Canalización C4 Morelia',
+    color: '#6C5BA7',
+    department: 'Atención Ciudadana y Canalización Municipal',
     slaHours: 48
   }
 ];

@@ -30,7 +30,6 @@ class _MapPickerViewState extends State<MapPickerView> {
   Timer? _debounce;
 
   UserLocationResult? _resolvedLocation;
-
   static const LatLng _moreliaCenter = LatLng(19.7024, -101.1923);
 
   @override
@@ -128,15 +127,9 @@ class _MapPickerViewState extends State<MapPickerView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgDark,
+      backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.bgCard,
-        elevation: 0,
-        title: const Text(
-          'Marcar Punto Exacto',
-          style: TextStyle(color: AppColors.textMain, fontSize: 16.5, fontWeight: FontWeight.w700),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textMain),
+        title: const Text('Marcar ubicación exacta'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
           child: Container(color: AppColors.borderSubtle, height: 1.0),
@@ -144,7 +137,7 @@ class _MapPickerViewState extends State<MapPickerView> {
       ),
       body: Stack(
         children: [
-          // 1. MAPA INTERACTIVO
+          // 1. Mapa Interactivo
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
@@ -165,7 +158,7 @@ class _MapPickerViewState extends State<MapPickerView> {
             ],
           ),
 
-          // 2. PIN FIJO AL CENTRO ESTILO UBER
+          // 2. Pin Fijo al Centro
           IgnorePointer(
             child: Center(
               child: Column(
@@ -174,210 +167,173 @@ class _MapPickerViewState extends State<MapPickerView> {
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     curve: Curves.easeOut,
-                    transform: Matrix4.translationValues(0, _isMoving ? -14.0 : 0.0, 0),
+                    transform: Matrix4.translationValues(0, _isMoving ? -12.0 : 0.0, 0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+                          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
                           decoration: BoxDecoration(
-                            color: AppColors.bgDark.withOpacity(0.92),
-                            borderRadius: BorderRadius.circular(20.0),
-                            border: Border.all(color: AppColors.primaryLight, width: 1.2),
+                            color: AppColors.petrol,
+                            borderRadius: BorderRadius.circular(999.0),
                             boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.45),
-                                blurRadius: 8.0,
-                              ),
+                              BoxShadow(color: Colors.black.withOpacity(0.22), blurRadius: 6.0),
                             ],
                           ),
                           child: Text(
-                            _isMoving ? 'Soltar aquí' : 'Ubicación del problema',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.0,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            _isMoving ? 'Soltar aquí' : 'Punto de la incidencia',
+                            style: const TextStyle(color: Colors.white, fontSize: 11.0, fontWeight: FontWeight.w600),
                           ),
                         ),
                         const SizedBox(height: 2.0),
                         const Icon(
                           Icons.location_on_rounded,
                           color: AppColors.statusCritical,
-                          size: 44.0,
-                          shadows: [
-                            Shadow(color: Colors.black54, blurRadius: 10.0, offset: Offset(0, 3)),
-                          ],
+                          size: 42.0,
+                          shadows: [Shadow(color: Colors.black38, blurRadius: 8.0, offset: Offset(0, 2))],
                         ),
                       ],
                     ),
                   ),
-                  // Punto exacto en el suelo
                   Container(
                     width: _isMoving ? 10.0 : 7.0,
-                    height: _isMoving ? 5.0 : 4.0,
+                    height: 4.0,
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.55),
+                      color: Colors.black.withOpacity(0.4),
                       borderRadius: BorderRadius.circular(10.0),
                     ),
                   ),
-                  const SizedBox(height: 54.0), // Compensa la altura del pin para que la punta quede en el centro exacto
+                  const SizedBox(height: 52.0),
                 ],
               ),
             ),
           ),
 
-          // 3. BANNER SUPERIOR DE INSTRUCCIÓN
+          // 3. Banner Superior de Instrucción
           Positioned(
-            top: 14.0,
-            left: 16.0,
-            right: 70.0,
+            top: 12.0,
+            left: 14.0,
+            right: 68.0,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 9.0),
               decoration: BoxDecoration(
-                color: AppColors.bgCard.withOpacity(0.94),
-                borderRadius: BorderRadius.circular(12.0),
+                color: AppColors.bgSurface.withOpacity(0.96),
+                borderRadius: BorderRadius.circular(10.0),
                 border: Border.all(color: AppColors.borderSubtle),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 12.0),
-                ],
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 8.0)],
               ),
-              child: const Row(
-                children: [
-                  Icon(Icons.touch_app_rounded, color: AppColors.primaryCyan, size: 18.0),
-                  SizedBox(width: 8.0),
-                  Expanded(
-                    child: Text(
-                      'Mueve el mapa para ubicar el pin en el punto exacto de la falla',
-                      style: TextStyle(color: AppColors.textMain, fontSize: 11.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
+              child: const Text(
+                'Mueve el mapa para colocar el pin en el punto exacto',
+                style: TextStyle(color: AppColors.textMain, fontSize: 12.0, fontWeight: FontWeight.w500),
               ),
             ),
           ),
 
-          // 4. BOTONES FLOTANTES DERECHOS (SATÉLITE, GPS, MORELIA)
+          // 4. Botones Flotantes Derechos
           Positioned(
-            top: 14.0,
+            top: 12.0,
             right: 12.0,
             child: Column(
               children: [
                 _MapActionButton(
-                  tooltip: _isSatellite ? 'Cambiar a mapa de calles' : 'Cambiar a vista Satélite HD',
-                  icon: _isSatellite ? Icons.map_rounded : Icons.satellite_alt_rounded,
+                  tooltip: _isSatellite ? 'Mapa de calles' : 'Vista Satélite',
+                  icon: _isSatellite ? Icons.map_outlined : Icons.satellite_alt_rounded,
                   isActive: _isSatellite,
                   onPressed: () => setState(() => _isSatellite = !_isSatellite),
                 ),
-                const SizedBox(height: 10.0),
+                const SizedBox(height: 8.0),
                 _MapActionButton(
-                  tooltip: 'Ir a mi ubicación GPS',
+                  tooltip: 'Ir a mi GPS',
                   icon: Icons.my_location_rounded,
                   isLoading: _isLocatingGps,
                   onPressed: _goToMyGps,
                 ),
-                const SizedBox(height: 10.0),
+                const SizedBox(height: 8.0),
                 _MapActionButton(
                   tooltip: 'Centrar en Morelia',
-                  icon: Icons.location_city_rounded,
+                  icon: Icons.account_balance_outlined,
                   onPressed: _goToMoreliaCenter,
                 ),
               ],
             ),
           ),
 
-          // 5. TARJETA INFERIOR DE CONFIRMACIÓN
+          // 5. Tarjeta Inferior de Confirmación
           Positioned(
             left: 14.0,
             right: 14.0,
-            bottom: 18.0,
-            child: Container(
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: AppColors.bgCard.withOpacity(0.97),
-                borderRadius: BorderRadius.circular(18.0),
-                border: Border.all(color: AppColors.borderGlow),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.55), blurRadius: 20.0, offset: const Offset(0, 6)),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8.0),
-                        decoration: BoxDecoration(
-                          color: AppColors.statusCritical.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(10.0),
+            bottom: 16.0,
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(14.0),
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurface,
+                  borderRadius: BorderRadius.circular(14.0),
+                  border: Border.all(color: AppColors.borderSubtle),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.12), blurRadius: 14.0, offset: const Offset(0, 4))],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36.0,
+                          height: 36.0,
+                          decoration: BoxDecoration(
+                            color: AppColors.bgCanvas,
+                            borderRadius: BorderRadius.circular(8.0),
+                            border: Border.all(color: AppColors.borderSubtle),
+                          ),
+                          child: const Icon(Icons.pin_drop_outlined, color: AppColors.petrol, size: 19.0),
                         ),
-                        child: const Icon(Icons.pin_drop_rounded, color: AppColors.statusCritical, size: 20.0),
-                      ),
-                      const SizedBox(width: 12.0),
-                      Expanded(
-                        child: _isResolvingAddress || _isMoving
-                            ? const Row(
-                                children: [
-                                  SizedBox(
-                                    width: 14.0,
-                                    height: 14.0,
-                                    child: CircularProgressIndicator(strokeWidth: 2.0, color: AppColors.primaryLight),
-                                  ),
-                                  SizedBox(width: 8.0),
-                                  Text(
-                                    'Calculando dirección exacta...',
-                                    style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _resolvedLocation?.address ?? 'Punto seleccionado',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
+                        const SizedBox(width: 10.0),
+                        Expanded(
+                          child: _isResolvingAddress || _isMoving
+                              ? const Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 14.0,
+                                      height: 14.0,
+                                      child: CircularProgressIndicator(strokeWidth: 2.0, color: AppColors.petrol),
                                     ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2.0),
-                                  Text(
-                                    '${_resolvedLocation?.neighborhood ?? 'Morelia'} • ${_center.latitude.toStringAsFixed(5)}, ${_center.longitude.toStringAsFixed(5)}',
-                                    style: const TextStyle(color: AppColors.textDim, fontSize: 11.5),
-                                  ),
-                                ],
-                              ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14.0),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48.0,
-                    child: ElevatedButton.icon(
-                      onPressed: _isMoving ? null : _confirmLocation,
-                      icon: const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20.0),
-                      label: const Text(
-                        'CONFIRMAR UBICACIÓN EXACTA',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                          letterSpacing: 0.4,
+                                    SizedBox(width: 8.0),
+                                    Text('Calculando dirección...', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _resolvedLocation?.address ?? 'Punto seleccionado',
+                                      style: const TextStyle(color: AppColors.textMain, fontSize: 13.5, fontWeight: FontWeight.w600),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      '${_resolvedLocation?.neighborhood ?? 'Morelia'} · ${_center.latitude.toStringAsFixed(5)}, ${_center.longitude.toStringAsFixed(5)}',
+                                      style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
+                                    ),
+                                  ],
+                                ),
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+                      ],
+                    ),
+                    const SizedBox(height: 12.0),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46.0,
+                      child: ElevatedButton.icon(
+                        onPressed: _isMoving ? null : _confirmLocation,
+                        icon: const Icon(Icons.check_rounded, size: 18.0),
+                        label: const Text('Confirmar ubicación exacta'),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -405,28 +361,28 @@ class _MapActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isActive ? AppColors.primary : AppColors.bgCard.withOpacity(0.95),
-      elevation: 4,
+      color: isActive ? AppColors.petrol : AppColors.bgSurface,
+      elevation: 2,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        side: BorderSide(color: isActive ? AppColors.primaryLight : AppColors.borderSubtle),
+        borderRadius: BorderRadius.circular(10.0),
+        side: BorderSide(color: isActive ? AppColors.petrol : AppColors.borderSubtle),
       ),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12.0),
+        borderRadius: BorderRadius.circular(10.0),
         child: Tooltip(
           message: tooltip,
           child: SizedBox(
-            width: 44.0,
-            height: 44.0,
+            width: 42.0,
+            height: 42.0,
             child: Center(
               child: isLoading
                   ? const SizedBox(
-                      width: 18.0,
-                      height: 18.0,
-                      child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white),
+                      width: 16.0,
+                      height: 16.0,
+                      child: CircularProgressIndicator(strokeWidth: 2.0, color: AppColors.petrol),
                     )
-                  : Icon(icon, color: Colors.white, size: 20.0),
+                  : Icon(icon, color: isActive ? Colors.white : AppColors.textMain, size: 19.0),
             ),
           ),
         ),
