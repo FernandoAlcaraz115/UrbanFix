@@ -6,6 +6,8 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/morelia_locations.dart';
 import '../models/category_model.dart';
 import '../models/report_model.dart';
+import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../services/gps_service.dart';
 import '../services/report_service.dart';
 import '../widgets/duplicate_warning_dialog.dart';
@@ -38,6 +40,7 @@ class _NewReportViewState extends State<NewReportView> {
   Uint8List? _capturedPhotoBytes;
   String? _capturedPhotoDataUri;
   bool _isPickingPhoto = false;
+  bool _isSubmitting = false;
 
   String get _fallbackPhotoUrl {
     switch (_selectedCategory.slug) {
@@ -180,7 +183,11 @@ class _NewReportViewState extends State<NewReportView> {
     }
   }
 
-  void _saveNewReport() {
+  Future<void> _saveNewReport() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
+    final user = AuthService().currentUser;
     final ticketNum = 'UF-MOR-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
 
     final newReport = ReportModel(
@@ -196,8 +203,10 @@ class _NewReportViewState extends State<NewReportView> {
       address: _location!.address,
       neighborhood: _location!.neighborhood,
       photoUrl: _capturedPhotoDataUri ?? _fallbackPhotoUrl,
-      citizenName: _nameController.text.trim(),
-      citizenPhone: _phoneController.text.trim(),
+      citizenId: user?.id,
+      citizenName: user?.fullName ?? _nameController.text.trim(),
+      citizenEmail: user?.email ?? '',
+      citizenPhone: user?.phone ?? _phoneController.text.trim(),
       createdAt: DateTime.now(),
       history: [
         ReportHistoryItem(
@@ -212,7 +221,9 @@ class _NewReportViewState extends State<NewReportView> {
       ],
     );
 
-    _reportService.addReport(newReport);
+    final synced = await _reportService.addReport(newReport);
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
 
     showDialog(
       context: context,
@@ -223,20 +234,31 @@ class _NewReportViewState extends State<NewReportView> {
           borderRadius: BorderRadius.circular(14.0),
           side: const BorderSide(color: AppColors.borderSubtle),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: AppColors.statusResolved, size: 24.0),
-            SizedBox(width: 8.0),
-            Text('Reporte registrado', style: TextStyle(color: AppColors.textMain, fontSize: 16.5, fontWeight: FontWeight.w700)),
+            Icon(
+              synced ? Icons.check_circle_rounded : Icons.cloud_off_rounded,
+              color: synced ? AppColors.statusResolved : AppColors.statusPending,
+              size: 24.0,
+            ),
+            const SizedBox(width: 8.0),
+            Expanded(
+              child: Text(
+                synced ? 'Reporte enviado en vivo' : 'Guardado solo localmente',
+                style: const TextStyle(color: AppColors.textMain, fontSize: 16.0, fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Tu reporte quedó registrado en UrbanFix · Civic Technology para seguimiento municipal en Morelia.',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13.0, height: 1.4),
+            Text(
+              synced
+                  ? 'Tu reporte se sincronizó en tiempo real con el panel administrativo municipal.'
+                  : 'No se pudo conectar al servidor (${ApiService().currentHost}). Revisa que tu celular y PC estén en el mismo Wi-Fi y actualiza la IP en tu perfil.',
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 13.0, height: 1.4),
             ),
             const SizedBox(height: 14.0),
             Container(
@@ -631,9 +653,15 @@ class _NewReportViewState extends State<NewReportView> {
                   width: double.infinity,
                   height: 48.0,
                   child: ElevatedButton.icon(
-                    onPressed: _isLocating ? null : _submitReport,
-                    icon: const Icon(Icons.send_rounded, size: 18.0),
-                    label: const Text('Enviar reporte ciudadano'),
+                    onPressed: (_isLocating || _isSubmitting) ? null : _submitReport,
+                    icon: _isSubmitting
+                        ? const SizedBox(
+                            width: 18.0,
+                            height: 18.0,
+                            child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white),
+                          )
+                        : const Icon(Icons.send_rounded, size: 18.0),
+                    label: Text(_isSubmitting ? 'Enviando reporte...' : 'Enviar reporte ciudadano'),
                   ),
                 ),
               ],

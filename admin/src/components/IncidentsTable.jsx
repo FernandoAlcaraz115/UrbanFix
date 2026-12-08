@@ -142,7 +142,7 @@ export default function IncidentsTable({
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
             <thead>
               <tr style={{ background: 'var(--bg-canvas)', borderBottom: '1px solid var(--border-default)' }}>
-                {['Folio', 'Categoría', 'Descripción', 'Colonia / Ubicación', 'Fecha', 'Prioridad', 'Estado', 'Dependencia', 'Acciones'].map((h) => (
+                {['Folio', 'Categoría', 'Descripción', 'Reportado por', 'Colonia / Ubicación', 'Fecha', 'Prioridad', 'Estado', 'Dependencia', 'Acciones'].map((h) => (
                   <th
                     key={h}
                     style={{
@@ -163,8 +163,8 @@ export default function IncidentsTable({
             <tbody>
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                    No se encontraron incidencias con los criterios seleccionados.
+                  <td colSpan={10} style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                    No hay incidencias registradas todavía. Los nuevos reportes enviados desde la app aparecerán aquí automáticamente.
                   </td>
                 </tr>
               ) : (
@@ -184,12 +184,20 @@ export default function IncidentsTable({
                           {cat.name.split('/')[0].trim()}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 14px', maxWidth: '240px' }}>
+                      <td style={{ padding: '12px 14px', maxWidth: '220px' }}>
                         <div style={{ fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {rep.title}
                         </div>
                         <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {rep.description}
+                        </div>
+                      </td>
+                      <td style={{ padding: '12px 14px', maxWidth: '170px' }}>
+                        <div style={{ fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {rep.citizenName || 'Ciudadano'}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {rep.citizenEmail || rep.citizenPhone || 'Sin contacto'}
                         </div>
                       </td>
                       <td style={{ padding: '12px 14px', maxWidth: '190px' }}>

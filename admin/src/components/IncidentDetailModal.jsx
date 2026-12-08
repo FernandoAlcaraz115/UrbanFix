@@ -182,18 +182,28 @@ export default function IncidentDetailModal({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingTop: '8px', borderTop: '1px solid var(--border-default)', flexWrap: 'wrap' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <User size={14} /> {report.citizenName || 'Ciudadano'}
-                </span>
-                {report.citizenPhone && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <Phone size={14} /> {report.citizenPhone}
+              <div style={{ padding: '12px', background: 'var(--bg-canvas)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <div style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                  Reportado por
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', color: 'var(--text-main)' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}>
+                    <User size={14} color="var(--brand-petrol)" /> {report.citizenName || 'Ciudadano'}
                   </span>
-                )}
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <ThumbsUp size={14} /> {report.upvotesCount || 1} apoyos
-                </span>
+                  {report.citizenEmail && (
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      {report.citizenEmail}
+                    </span>
+                  )}
+                  {report.citizenPhone && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      <Phone size={13} /> {report.citizenPhone}
+                    </span>
+                  )}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <ThumbsUp size={13} /> {report.upvotesCount || 1} apoyos
+                  </span>
+                </div>
               </div>
             </div>
           </div>

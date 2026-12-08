@@ -14,10 +14,19 @@ import IncidentDetailModal from './components/IncidentDetailModal';
 import LiveToast from './components/LiveToast';
 import { INITIAL_CATEGORIES, INITIAL_CREWS, INITIAL_REPORTS } from './data/mockData';
 import { isSupabaseConfigured } from './services/supabaseClient';
-import { fetchLiveReports, subscribeToLiveEvents, updateReportOnServer, playChime } from './services/liveService';
+import {
+  fetchLiveReports,
+  fetchRegisteredUsers,
+  fetchServerInfo,
+  subscribeToLiveEvents,
+  updateReportOnServer,
+  playChime
+} from './services/liveService';
 
 export default function App() {
   const [reports, setReports] = useState(INITIAL_REPORTS);
+  const [registeredUsers, setRegisteredUsers] = useState([]);
+  const [serverInfo, setServerInfo] = useState(null);
   const [categories] = useState(INITIAL_CATEGORIES);
   const [crews] = useState(INITIAL_CREWS);
 
@@ -44,14 +53,22 @@ export default function App() {
   // Sincronización en vivo con servidor local (SSE)
   useEffect(() => {
     fetchLiveReports().then((data) => {
-      if (Array.isArray(data) && data.length > 0) {
-        setReports(data);
-      }
+      if (Array.isArray(data)) setReports(data);
+    });
+    fetchRegisteredUsers().then((data) => {
+      if (Array.isArray(data)) setRegisteredUsers(data);
+    });
+    fetchServerInfo().then((info) => {
+      if (info) setServerInfo(info);
     });
 
     const unsubscribe = subscribeToLiveEvents((event) => {
       if (event.type === 'CONNECTED') {
         setIsLiveConnected(true);
+        fetchLiveReports().then((data) => { if (Array.isArray(data)) setReports(data); });
+        fetchRegisteredUsers().then((data) => { if (Array.isArray(data)) setRegisteredUsers(data); });
+      } else if (event.type === 'DISCONNECTED') {
+        setIsLiveConnected(false);
       } else if (event.type === 'REPORT_CREATED') {
         const newRep = event.data;
         setReports((prev) => {
@@ -68,6 +85,11 @@ export default function App() {
         setReports((prev) =>
           prev.map(r => (r.id === updated.id ? { ...r, status: updated.status, assignedCrewId: updated.assignedCrewId } : r))
         );
+      } else if (event.type === 'REPORT_DELETED') {
+        setReports((prev) => prev.filter(r => r.id !== event.data?.id));
+      } else if (event.type === 'USER_REGISTERED') {
+        const newUser = event.data;
+        setRegisteredUsers((prev) => (prev.some(u => u.id === newUser.id) ? prev : [newUser, ...prev]));
       }
     });
 
@@ -239,7 +261,7 @@ export default function App() {
           )}
 
           {currentTab === 'citizens' && (
-            <CitizensView reports={reports} />
+            <CitizensView reports={reports} registeredUsers={registeredUsers} />
           )}
 
           {currentTab === 'settings' && (
@@ -248,6 +270,7 @@ export default function App() {
               onToggleTheme={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
               isLiveConnected={isLiveConnected}
               isSupabaseConfigured={isSupabaseConfigured}
+              serverInfo={serverInfo}
             />
           )}
         </main>

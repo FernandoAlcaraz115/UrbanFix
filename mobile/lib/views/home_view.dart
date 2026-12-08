@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import '../models/category_model.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../services/report_service.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/report_image.dart';
@@ -37,6 +38,7 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void _showServerConfigDialog() {
+    final user = AuthService().currentUser;
     final controller = TextEditingController(text: ApiService().currentHost);
     showDialog(
       context: context,
@@ -48,10 +50,10 @@ class _HomeViewState extends State<HomeView> {
         ),
         title: const Row(
           children: [
-            Icon(Icons.settings_ethernet_rounded, color: AppColors.petrol, size: 20.0),
+            Icon(Icons.person_outline_rounded, color: AppColors.petrol, size: 20.0),
             SizedBox(width: 8.0),
             Text(
-              'Conexión del servidor',
+              'Perfil y conexión',
               style: TextStyle(color: AppColors.textMain, fontSize: 16.0, fontWeight: FontWeight.w700),
             ),
           ],
@@ -60,28 +62,51 @@ class _HomeViewState extends State<HomeView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (user != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10.0),
+                decoration: BoxDecoration(
+                  color: AppColors.bgCanvas,
+                  borderRadius: BorderRadius.circular(8.0),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(user.fullName, style: const TextStyle(color: AppColors.textMain, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    Text(user.email, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.0)),
+                    if (user.phone.isNotEmpty)
+                      Text(user.phone, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.0)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14.0),
+            ],
             const Text(
-              'Ingresa la IP y puerto del servidor local en tu red Wi-Fi (o localhost:3001 por USB):',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12.5, height: 1.4),
+              'IP y puerto del servidor local (misma red Wi-Fi):',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12.0),
             ),
-            const SizedBox(height: 12.0),
+            const SizedBox(height: 8.0),
             TextField(
               controller: controller,
               style: const TextStyle(color: AppColors.textMain, fontSize: 14.0),
-              decoration: const InputDecoration(
-                hintText: 'Ej: 10.27.217.91:3001',
-              ),
+              decoration: const InputDecoration(hintText: 'Ej: 192.168.1.95:3001'),
             ),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar', style: TextStyle(color: AppColors.textMuted)),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await AuthService().logout();
+            },
+            child: const Text('Cerrar sesión', style: TextStyle(color: AppColors.statusCritical, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             onPressed: () async {
-              ApiService().setServerHost(controller.text);
+              await ApiService().setServerHost(controller.text);
+              if (!ctx.mounted) return;
               Navigator.pop(ctx);
               final ok = await _reportService.syncWithServer();
               if (!mounted) return;
@@ -90,9 +115,9 @@ class _HomeViewState extends State<HomeView> {
                   content: Text(
                     ok
                         ? 'Conectado a ${ApiService().currentHost}'
-                        : 'Sin respuesta en ${ApiService().currentHost} (modo local)',
+                        : 'Sin respuesta en ${ApiService().currentHost}',
                   ),
-                  backgroundColor: ok ? AppColors.statusResolved : AppColors.statusPending,
+                  backgroundColor: ok ? AppColors.statusResolved : AppColors.statusCritical,
                 ),
               );
             },
@@ -378,7 +403,33 @@ class _HomeViewState extends State<HomeView> {
             ),
             const SizedBox(height: 6.0),
 
-            ListView.separated(
+            if (recentReports.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20.0),
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurface,
+                  borderRadius: BorderRadius.circular(12.0),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.inbox_outlined, color: AppColors.textMuted, size: 28.0),
+                    SizedBox(height: 8.0),
+                    Text(
+                      'Aún no hay reportes registrados',
+                      style: TextStyle(color: AppColors.textMain, fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 3.0),
+                    Text(
+                      'Sé el primero en reportar una incidencia en Morelia.',
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12.0),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: recentReports.length,

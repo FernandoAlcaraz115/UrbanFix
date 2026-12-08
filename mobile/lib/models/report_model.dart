@@ -39,7 +39,9 @@ class ReportModel {
   final String photoUrl;
   final String? resolutionPhotoUrl;
   final String? resolutionNotes;
+  final String? citizenId;
   final String citizenName;
+  final String citizenEmail;
   final String citizenPhone;
   int upvotesCount;
   final DateTime createdAt;
@@ -61,7 +63,9 @@ class ReportModel {
     required this.photoUrl,
     this.resolutionPhotoUrl,
     this.resolutionNotes,
+    this.citizenId,
     required this.citizenName,
+    this.citizenEmail = '',
     required this.citizenPhone,
     this.upvotesCount = 1,
     required this.createdAt,
@@ -75,7 +79,7 @@ class ReportModel {
       ticketNumber: json['ticketNumber'] ?? '',
       title: json['title'] ?? '',
       description: json['description'] ?? '',
-      categoryId: json['categoryId'] ?? '',
+      categoryId: json['categoryId'] ?? 'cat_otro',
       status: json['status'] ?? 'pending',
       priority: json['priority'] ?? 'medium',
       latitude: (json['latitude'] as num?)?.toDouble() ?? 19.7024,
@@ -85,7 +89,9 @@ class ReportModel {
       photoUrl: json['photoUrl'] ?? '',
       resolutionPhotoUrl: json['resolutionPhotoUrl'],
       resolutionNotes: json['resolutionNotes'],
-      citizenName: json['citizenName'] ?? 'Ciudadano Anónimo',
+      citizenId: json['citizenId'],
+      citizenName: json['citizenName'] ?? 'Ciudadano',
+      citizenEmail: json['citizenEmail'] ?? '',
       citizenPhone: json['citizenPhone'] ?? '',
       upvotesCount: json['upvotesCount'] ?? 1,
       createdAt: DateTime.tryParse(json['createdAt'] ?? '') ?? DateTime.now(),
@@ -111,7 +117,9 @@ class ReportModel {
     'photoUrl': photoUrl,
     'resolutionPhotoUrl': resolutionPhotoUrl,
     'resolutionNotes': resolutionNotes,
+    'citizenId': citizenId,
     'citizenName': citizenName,
+    'citizenEmail': citizenEmail,
     'citizenPhone': citizenPhone,
     'upvotesCount': upvotesCount,
     'createdAt': createdAt.toIso8601String(),

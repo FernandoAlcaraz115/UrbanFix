@@ -36,10 +36,10 @@ class _MyReportsViewState extends State<MyReportsView> {
   }
 
   List<ReportModel> get _filteredList {
-    final all = _reportService.reports;
-    if (_filter == 'active') return all.where((r) => r.status != 'resolved').toList();
-    if (_filter == 'resolved') return all.where((r) => r.status == 'resolved').toList();
-    return all;
+    final mine = _reportService.myReports;
+    if (_filter == 'active') return mine.where((r) => r.status != 'resolved').toList();
+    if (_filter == 'resolved') return mine.where((r) => r.status == 'resolved').toList();
+    return mine;
   }
 
   @override
@@ -73,11 +73,11 @@ class _MyReportsViewState extends State<MyReportsView> {
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
             child: Row(
               children: [
-                _buildFilterChip('all', 'Todos (${_reportService.reports.length})'),
+                _buildFilterChip('all', 'Todos (${_reportService.myReports.length})'),
                 const SizedBox(width: 8.0),
-                _buildFilterChip('active', 'En proceso (${_reportService.totalActive})'),
+                _buildFilterChip('active', 'En proceso (${_reportService.myReports.where((r) => r.status != 'resolved').length})'),
                 const SizedBox(width: 8.0),
-                _buildFilterChip('resolved', 'Resueltos (${_reportService.totalResolved})'),
+                _buildFilterChip('resolved', 'Resueltos (${_reportService.myReports.where((r) => r.status == 'resolved').length})'),
               ],
             ),
           ),

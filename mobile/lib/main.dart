@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/constants/app_colors.dart';
+import 'services/api_service.dart';
+import 'services/auth_service.dart';
+import 'services/report_service.dart';
 import 'views/home_view.dart';
+import 'views/login_view.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -13,6 +17,12 @@ void main() {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
+
+  // Restaurar IP del servidor y sesión ciudadana persistida
+  await ApiService().init();
+  await AuthService().init();
+  ReportService().syncWithServer();
+
   runApp(const UrbanFixApp());
 }
 
@@ -89,7 +99,39 @@ class UrbanFixApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const HomeView(),
+      home: const _AuthGate(),
     );
+  }
+}
+
+class _AuthGate extends StatefulWidget {
+  const _AuthGate();
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  final _auth = AuthService();
+
+  @override
+  void initState() {
+    super.initState();
+    _auth.addListener(_onAuthChanged);
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _auth.isLoggedIn ? const HomeView() : const LoginView();
   }
 }

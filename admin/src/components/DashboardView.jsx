@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, MapPin, Clock, Building2 } from 'lucide-react';
+import { ArrowRight, MapPin, Clock, Building2, User } from 'lucide-react';
 import StatsCards from './StatsCards';
 import IncidentsMap from './IncidentsMap';
 
@@ -197,7 +197,10 @@ export default function DashboardView({
                         >
                           {rep.title}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '0.73rem', color: 'var(--text-secondary)' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--text-main)', fontWeight: 500 }}>
+                            <User size={12} color="var(--brand-petrol)" /> {rep.citizenName || 'Ciudadano'}
+                          </span>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                             <MapPin size={12} /> {rep.neighborhood || 'Morelia'}
                           </span>
